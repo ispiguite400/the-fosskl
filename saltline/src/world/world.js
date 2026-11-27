@@ -44,7 +44,7 @@ function flatMask(x, z, m = 70) {
   }
   return f;
 }
-const HILL = { x: 720, z: -560, r: 400, h: 112 };
+const HILL = { x: 470, z: -560, r: 360, h: 112 };   // inland of the north-east coast, which runs from (500,-750) to (950,-400)
 function baseHeight(x, z) {
   const d = landDist(x, z);
   if (d <= 0) return SEA - 1.2 - Math.min(16, -d * 0.07);
@@ -161,12 +161,12 @@ export class World {
     this.path([[-1015, 40], [-1000, 340], [-870, GZ[9]]], 'highway', 14, { smooth: true });
     this.path([[-870, 40], [-1015, 40]], 'street', 12);
     // North Shore Drive, along the north coast to the hills
-    this.path([[-960, -560], [-860, -720], [-640, -800], [-350, -845], [-50, -855], [250, -805], [430, -725], [560, -640]], 'highway', 14, { smooth: true, step: 16 });
+    this.path([[-960, -560], [-860, -720], [-640, -800], [-350, -845], [-50, -855], [250, -805], [430, -725], [500, -600]], 'highway', 14, { smooth: true, step: 16 });
     // the Alto Hills road from the grid's north-east corner over to the boulevard, and the observatory spur
-    this.path([[GX[11], GZ[0]], [430, -505], [500, -565], [560, -640]], 'hill', 10, { smooth: true });
-    this.path([[560, -640], [650, -700], [745, -690], [815, -625]], 'hill', 10, { smooth: true });
-    this.path([[815, -625], [865, -520], [905, -410], [945, -290], [970, GZ[3]]], 'hill', 10, { smooth: true });
-    this.path([[745, -690], [735, -620], [722, -575]], 'hill', 9, { smooth: true });
+    this.path([[GX[11], GZ[0]], [420, -520], [500, -600]], 'hill', 10, { smooth: true });
+    this.path([[500, -600], [580, -590]], 'hill', 10, { smooth: true });
+    this.path([[580, -590], [650, -500], [730, -420], [810, -345], [890, -265], [970, GZ[3]]], 'hill', 10, { smooth: true });
+    this.path([[580, -590], [520, -575], [488, -562]], 'hill', 9, { smooth: true });
     // Puente Azul: out over the water to Isla Chica, then a ring road round the islet
     const bridgeH = (x) => (x < 1100 ? 0 : x < 1210 ? smooth((x - 1100) / 110) * 11 : x < 1400 ? 11 : x < 1500 ? (1 - smooth((x - 1400) / 100)) * 11 : 0);
     this.bridge = this.path([[970, GZ[7]], [1100, 310], [1300, 320], [1500, 340], [1520, 380]], 'bridge', 14, { smooth: false, step: 10 });
@@ -444,9 +444,8 @@ export class World {
       this.parkTrees.push([x, z, R.range(0.8, 1.3)]);
       this.addCollider({ type: 'circle', x, z, r: 0.45, top: 8 });
     }
-    // a fountain in the middle
-    this.slabs.box(cx - 7, cx + 7, 0.16, 0.8, cz - 7, cz + 7, 1 / 4, [0.95, 0.93, 0.9]);
-    this.addCollider({ type: 'box', x0: cx - 7, x1: cx + 7, z0: cz - 7, z1: cz + 7, top: 0.9 });
+    // a fountain in the middle (the forged model is placed by placeLandmarks)
+    this.addCollider({ type: 'circle', x: cx, z: cz, r: 6.9, top: 1.0 });
     this.fountains = this.fountains || []; this.fountains.push([cx, cz]);
   }
 
@@ -480,10 +479,12 @@ export class World {
       this.pitched(x - w / 2, x + w / 2, z - d / 2, z + d / 2, y - 1.5 + 7.5, 'x');
     }
     // the observatory on the summit
-    const sy = this.hAt(722, -560);
-    this.observatory = [722, sy, -560];
-    this.addCollider({ type: 'circle', x: 722, z: -545, r: 9, top: sy + 16 });
-    this.places.observatory = { x: 722, z: -575, name: 'Alto Observatory' };
+    const sy = this.hAt(470, -560);
+    this.observatory = [470, sy, -560];                                                            // the annex faces east, toward the spur road
+    this.addCollider({ type: 'circle', x: 470, z: -560, r: 8.3, top: sy + 16 });
+    this.addCollider({ type: 'box', x0: 475.8, x1: 482.4, z0: -565, z1: -555, top: sy + 5 });
+    this.addCollider({ type: 'circle', x: 449, z: -560, r: 0.8, top: sy + 55 });                  // the mast
+    this.places.observatory = { x: 490, z: -562, name: 'Alto Observatory' };
     // the airfield: runway, apron, hangars, tower
     this.runway = [-1125, -1075, -400, 400];
     for (let k = 0; k < 3; k++) this.box(-1040, -985, -260 + k * 90, -195 + k * 90, 0.0, 14, 'warehouse', [0.85, 0.88, 0.9]);
@@ -652,7 +653,7 @@ export class World {
     // round trees in the parks and on the hills
     const trees = (this.parkTrees || []).slice();
     for (let k = 0; k < 500; k++) {
-      const x = R.range(250, 1150), z = R.range(-950, -150);
+      const x = R.range(150, 950), z = R.range(-900, -200);
       if (landDist(x, z) > 20 && !this.nearRoad(x, z, 6) && this.hAt(x, z) > 3) trees.push([x, z, R.range(0.8, 1.4)]);
     }
     for (let k = 0; k < 260; k++) {
@@ -683,31 +684,12 @@ export class World {
     conts.forEach(([x, y, z], k) => { M.compose(P.set(x, y, z), Q.identity(), S); cm.setMatrixAt(k, M); cm.setColorAt(k, new THREE.Color(R.pick(CC))); });
     cm.castShadow = true; cm.receiveShadow = true; this.group.add(cm);
     // gantry cranes on the quay
-    const crane = new GeoBuilder();
-    for (const [x, z] of this.cranes) {
-      for (const [ox, oz] of [[-8, -6], [8, -6], [-8, 6], [8, 6]]) { crane.box(x + ox - 0.6, x + ox + 0.6, 0.25, 32, z + oz - 0.6, z + oz + 0.6, 1, [0.85, 0.55, 0.15]); this.addCollider({ type: 'circle', x: x + ox, z: z + oz, r: 0.9, top: 32 }); }
-      crane.box(x - 9, x + 9, 30, 33, z - 30, z + 22, 1, [0.85, 0.55, 0.15]);
-      crane.box(x - 3, x + 3, 33, 37, z - 4, z + 8, 1, [0.9, 0.9, 0.88]);
-    }
-    // landmarks: the observatory dome and mast, the lighthouse, hangars' roofs are flat already
-    const [ox, oy, oz] = this.observatory;
-    crane.box(ox - 8, ox + 8, oy - 2, oy + 8, oz + 6, oz + 22, 1, [0.92, 0.9, 0.86]);
-    crane.box(ox - 0.6, ox + 0.6, oy, oy + 55, oz - 22, oz - 21, 1, [0.85, 0.2, 0.15]);
-    const cr = new THREE.Mesh(crane.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.3 }));
-    cr.castShadow = true; this.group.add(cr);
-    const dome = new THREE.Mesh(new THREE.SphereGeometry(8, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#e8e8e4', roughness: 0.3, metalness: 0.6 }));
-    dome.position.set(ox, oy + 8, oz + 14); dome.castShadow = true; this.group.add(dome);
+    // the cranes, the observatory, the lighthouse and the fountains are forged models (placeLandmarks);
+    // here only what they need from the world: colliders, and the lighthouse's glow at night
+    for (const [x, z] of this.cranes) for (const [ox, oz] of [[-8, -6], [8, -6], [-8, 6], [8, 6]]) this.addCollider({ type: 'circle', x: x + ox, z: z + oz, r: 1.0, top: 32 });
     const [lx, lz] = this.lighthouse, ly = this.hAt(lx, lz);
-    const lh = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 4.2, 34, 16, 6), new THREE.MeshStandardMaterial({ color: '#f1efe8', roughness: 0.6 }));
-    lh.position.set(lx, ly + 17, lz); lh.castShadow = true; this.group.add(lh);
-    for (let k = 0; k < 3; k++) { const band = new THREE.Mesh(new THREE.CylinderGeometry(3.35 - k * 0.42, 3.55 - k * 0.42, 3, 16), new THREE.MeshStandardMaterial({ color: '#b3262b' })); band.position.set(lx, ly + 6 + k * 10, lz); this.group.add(band); }
-    this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, 3, 12), new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: new THREE.Color('#ffe08a'), emissiveIntensity: 0 }));
-    this.beacon.position.set(lx, ly + 36, lz); this.group.add(this.beacon);
-    // fountains
-    for (const [x, z] of this.fountains || []) {
-      const f = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.6, 3, 10), new THREE.MeshStandardMaterial({ color: '#d8d2c4' }));
-      f.position.set(x, 1.6, z); this.group.add(f);
-    }
+    this.beacon = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 2.6, 12), new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: new THREE.Color('#ffe08a'), emissiveIntensity: 0, transparent: true, opacity: 0.55 }));
+    this.beacon.position.set(lx, ly + 32, lz); this.group.add(this.beacon);
     // beach umbrellas
     const ub = [];
     for (let k = 0; k < 70; k++) { const x = R.range(1030, 1170), z = R.range(-100, 680); if (landDist(x, z) > 12 && this.hAt(x, z) < 1.5) ub.push([x, z]); }
@@ -746,6 +728,19 @@ export class World {
     }
     const [rx0, rx1, rz0, rz1] = this.runway; g.fillStyle = '#5a5a5a'; g.fillRect(X(rx0), Z(rz0), (rx1 - rx0) * S, (rz1 - rz0) * S);
     this.mapCanvas = c; this.mapScale = S; this.mapOrigin = [BX0, BZ0];
+  }
+
+  // the forged landmarks: gantry cranes on the quay, the observatory, the lighthouse, the park fountains
+  placeLandmarks(assets) {
+    const add = (name, x, y, z, ry = 0) => { const m = assets.prop(name); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; this.group.add(m); return m; };
+    for (const [x, z] of this.cranes) add('crane', x, 0.25, z);
+    const [ox, oy, oz] = this.observatory; add('observatory', ox, oy - 0.3, oz, Math.PI / 2);
+    const [lx, lz] = this.lighthouse; add('lighthouse', lx, this.hAt(lx, lz) - 0.4, lz);
+    const fm = assets.tpl.fountain.mesh, fountains = this.fountains || [];
+    const inst = new THREE.InstancedMesh(fm.geometry, fm.material, Math.max(1, fountains.length));
+    const M = new THREE.Matrix4();
+    fountains.forEach(([x, z], k) => { M.makeTranslation(x, 0.16, z); inst.setMatrixAt(k, M); });
+    inst.castShadow = inst.receiveShadow = true; this.group.add(inst);
   }
 
   // day/night: lit windows, street lamps, the lighthouse

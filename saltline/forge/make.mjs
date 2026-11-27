@@ -28,13 +28,23 @@ const MODELS = {
   thug:    { kind: 'char', tris: 3200, h: 1.78 },
   ped_m:   { kind: 'char', tris: 2500, h: 1.76 },
   ped_w:   { kind: 'char', tris: 2500, h: 1.65 },
+  ped_old: { kind: 'char', tris: 2500, h: 1.72 },
+  ped_t:   { kind: 'char', tris: 2500, h: 1.67 },
+  worker:  { kind: 'char', tris: 2500, h: 1.79 },
   // props and vehicles: static
   pistol:  { kind: 'prop', tris: 2000 },
   smg:     { kind: 'prop', tris: 2200 },
   wheel:   { kind: 'prop', tris: 2000 },
-  sedan:   { kind: 'prop', tris: 5000 },
-  coupe:   { kind: 'prop', tris: 5000 },
-  cruiser: { kind: 'prop', tris: 5000 }
+  sedan:   { kind: 'prop', tris: 5000, reach: 0.05 },
+  coupe:   { kind: 'prop', tris: 5000, reach: 0.05 },
+  cruiser: { kind: 'prop', tris: 5000, reach: 0.05 },
+  van:     { kind: 'prop', tris: 4500, reach: 0.06 },
+  boat:    { kind: 'prop', tris: 4000, reach: 0.12 },
+  // landmarks the camera frames (RULES.md §2: set pieces), one to a handful of each
+  lighthouse:  { kind: 'prop', tris: 3000, reach: 0.2 },
+  observatory: { kind: 'prop', tris: 4000, reach: 0.25 },
+  fountain:    { kind: 'prop', tris: 2500, reach: 0.06 },
+  crane:       { kind: 'prop', tris: 4000, reach: 0.35 }
 };
 // face, torso, legs close-ups, scaled to the character's height
 const CHAR_CLOSE = (h) => [[0.4, 0.05, 1.6, 0.16], [0.5, 0.08, 1.2, 0.42], [0.6, 0.12, 0.45, 0.5]].map(([y, p, c, r]) => [y, p, (c * h / 1.8).toFixed(3), (r * h / 1.8).toFixed(3)].join(',')).join(';');
@@ -71,7 +81,7 @@ for (const name of names) {
     const sculpt = path.join(dir, name + '.sculpt');
     const sargv = [sculpt, '--out', dir, '--name', name, '--tris', String(m.tris)];
     if (m.kind === 'char') sargv.push('--joints', path.join(HERE, name + '_joints.json'), '--clips', path.join(HERE, 'clips.js'), '--texture', '1024');
-    else sargv.push('--static', '--texture', String(m.texture || 1024));
+    else sargv.push('--static', '--texture', String(m.texture || 1024), '--reach', String(m.reach || 0.03));
     const s = run('ship.mjs', sargv);
     console.log(s.out.trim());
     const glb = path.join(dir, name + '_game.glb');

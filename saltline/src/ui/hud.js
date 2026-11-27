@@ -258,7 +258,7 @@ export class UI {
       ctx.drawImage(img, 0, 0, img.width * k, img.height * k);
       const X = (x) => (x - w.mapOrigin[0]) * S * k, Z = (z) => (z - w.mapOrigin[1]) * S * k;
       ctx.font = 'bold 12px system-ui'; ctx.textAlign = 'center';
-      const labels = { Downtown: [-150, -20], 'Old Town': [-700, 420], 'Fábricas': [-600, -360], Midtown: [100, 300], 'East Side': [650, 100], 'Playa Larga': [1080, 300], 'The Docks': [-300, 720], 'Alto Hills': [720, -560], 'North Shore': [-300, -800], 'Mareva Airfield': [-1100, -450], 'Isla Chica': [1720, 380] };
+      const labels = { Downtown: [-150, -20], 'Old Town': [-700, 420], 'Fábricas': [-600, -360], Midtown: [100, 300], 'East Side': [650, 100], 'Playa Larga': [1080, 300], 'The Docks': [-300, 720], 'Alto Hills': [470, -640], 'North Shore': [-300, -800], 'Mareva Airfield': [-1100, -450], 'Isla Chica': [1720, 380] };
       for (const [n, [x, z]] of Object.entries(labels)) { ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText(n, X(x) + 1, Z(z) + 1); ctx.fillStyle = '#fff'; ctx.fillText(n, X(x), Z(z)); }
       const dot = (x, z, c, r = 5) => { ctx.fillStyle = c; ctx.strokeStyle = '#000'; ctx.beginPath(); ctx.arc(X(x), Z(z), r, 0, 7); ctx.fill(); ctx.stroke(); };
       if (g.hud.route) { ctx.strokeStyle = '#b06cff'; ctx.lineWidth = 3; ctx.beginPath(); g.hud.route.forEach((q, i) => (i ? ctx.lineTo(X(q[0]), Z(q[1])) : ctx.moveTo(X(q[0]), Z(q[1])))); ctx.stroke(); }

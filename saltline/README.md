@@ -152,13 +152,22 @@ node forge/make.mjs all --ship        # every model
 
 Review renders are kept in `forge/out/NAME/`. The game files are in `assets/models/`.
 
-| Model | Triangles | | Model | Triangles |
-|---|---|---|---|---|
-| Dez, Sol, Teo | 4,800 each | | Sedan, Vela GT coupé, police cruiser | 5,000 each |
-| Vargas | 4,200 | | Wheel (shared by every car) | 2,000 |
-| Police officer | 3,500 | | P9 pistol | 2,000 |
-| Tiburones crew | 3,200 | | K-7 SMG | 2,200 |
-| Pedestrians (2) | 2,500 each | | | |
+**23 models are forged**, every one of them shipped through `ship.mjs`:
+
+| Characters (rigged, animated) | Triangles | Vehicles, guns, props (static) | Triangles |
+|---|---|---|---|
+| Dez, Sol, Teo | 4,800 each | Sedan, Vela GT coupé, police cruiser | 5,000 each |
+| Vargas | 4,200 | Delivery van | 4,500 |
+| Police officer | 3,500 | Wheel (shared by every car) | 2,000 |
+| Tiburones crew | 3,200 | P9 pistol, K-7 SMG | 2,000 / 2,200 |
+| Pedestrians: man, woman, older local, tourist, dock worker | 2,500 each | Teo's boat | 4,000 |
+| | | Landmarks: lighthouse, observatory, park fountain, gantry crane | 3,000 / 4,000 / 2,500 / 4,000 |
+
+The other kinds of object are generated from code: street lamps, palm trees, round trees, shipping
+containers and beach umbrellas. Each is placed by the hundred, which the Forge rules keep
+procedural, and forging them would multiply the triangle count. That makes **23 of the game's 28
+kinds of model forged: 82%**, and 100% of everything that moves, talks or is carried. Buildings,
+roads and terrain are the city generator, not models.
 
 ## Code
 

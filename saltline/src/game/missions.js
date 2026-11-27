@@ -197,8 +197,8 @@ export class Missions {
     const g = this.game;
     if (this.fare || this.active) return g.hud.toast('Finish what you are doing first', 'info');
     if (!g.player.vehicle) return g.hud.toast('You need a car for fares', 'info');
-    const P = g.player.position, s = g.world.sidewalkNear(P.x, P.z, 300, 90, R);
-    if (!s) return;
+    const P = g.player.position, s = g.world.sidewalkNear(P.x, P.z, 300, 90, R) || g.world.sidewalkNear(P.x, P.z, 900, 90, R);
+    if (!s) return g.hud.toast('No fares out here — try nearer town', 'info');
     const c = new Character(g, R() < 0.5 ? 'ped_m' : 'ped_w', s.x, s.z, { faction: 'civ' });
     c.keep = true; c.ai = null; c.play('idle'); g.characters.push(c);
     this.fare = { stage: 'pickup', c, pos: { x: s.x, z: s.z } };
@@ -438,7 +438,7 @@ const SCRIPTS = {
     k.failIf(() => car.wrecked, 'You wrecked the car.');
     if (g.player.vehicle !== car) { k.obj('Get in the Vela GT'); await k.waitFor(() => g.player.vehicle === car); }
     // checkpoints round the east side, the boulevard, the bridge and back
-    const cps = [[670, 255], [890, 200], [970, 90], [970, -80], [905, -400], [815, -625], [650, -700], [500, -565], [340, -350], [340, 90], [560, 255]];
+    const cps = [[670, 255], [890, 200], [970, 90], [970, -80], [890, -265], [730, -420], [580, -590], [420, -520], [340, -350], [340, 90], [560, 255]];
     await k.say('dez', 'Coastline Sprint. Two minutes forty. Let us see what this thing does.');
     k.obj('Ready…'); await k.wait(1); k.obj('Go!');
     let t = 0; const limit = 160;

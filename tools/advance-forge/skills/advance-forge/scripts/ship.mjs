@@ -4,6 +4,7 @@
  *
  *   node ship.mjs MODEL.sculpt --out DIR [--name NAME] [--tris 4000]
  *                 [--joints joints.json] [--clips my_clips.js] [--static] [--texture 1024]
+ *                 [--reach 0.03]
  *
  * Takes the full-detail sculpt and makes the game file, DIR/NAME_game.glb:
  *
@@ -22,6 +23,11 @@
  *   5. renders what the game will actually show, so you can check it:
  *      DIR/NAME_game-sheet.png, DIR/NAME_game-face.png and, for a
  *      character, DIR/NAME_game_anim_walk.png.
+ *
+ * --reach is how far (metres) a texel looks for the full sculpt's surface.
+ * The default, 0.03, suits characters. A big prop (a building-sized crane,
+ * a boat) drifts further from its sculpt when reduced to a few thousand
+ * triangles; give it more (about 0.5% of its size) or texels come out blank.
  *
  * The low-poly mesh keeps the look because the detail lives in the texture:
  * every fold, crease, stripe and shadow painted or baked at full resolution
@@ -43,6 +49,7 @@ if (!(tris >= MIN_TRIS && tris <= MAX_TRIS)) {
   console.log(`--tris ${was} is outside ${MIN_TRIS}-${MAX_TRIS}; using ${tris}. Game models are always 2k-5k triangles.`);
 }
 const texture = +(A.texture || 1024);
+const reach = A.reach === undefined ? 0.03 : +A.reach;
 const joints = A.joints ? JSON.parse(fs.readFileSync(A.joints, 'utf8')) : null;
 const isStatic = !!A.static;
 if (!isStatic && !joints) console.log('WARNING: no --joints given, so the skeleton is the automatic fit. Pass the build\'s joints (RULES.md §9).');
@@ -52,7 +59,7 @@ const { page, errors } = await openApp(browser, 900);
 await loadInto(page, file);
 
 // 1-3 in the app: paint map at full detail, reduce, rig, export
-const res = await page.evaluate(async ([tris, texture, joints, isStatic, B64]) => {
+const res = await page.evaluate(async ([tris, texture, joints, isStatic, B64, reach]) => {
   const toB64 = eval(B64), S = window.SCULPT, a = window.SCULPT_APP;
   const before = a.scene.objects.reduce((n, x) => n + x.mesh.liveTris, 0);
   // weld the character into one closed skin (props stay separate), keeping the full detail to bake from
@@ -62,7 +69,7 @@ const res = await page.evaluate(async ([tris, texture, joints, isStatic, B64]) =
   a.scene.selected = 0;
   a.history.runMeshOp(o, 'Decimate', () => o.mesh.decimate(tris));
   a.afterMeshOp(o);
-  const sampler = M.shipSampler(o.mesh, shell.shell, shell.props, 0.03);
+  const sampler = M.shipSampler(o.mesh, shell.shell, shell.props, reach);
   o.paint = sampler;                              // the texture bake reads colour through this
   const welded = { body: shell.bodyPieces, props: shell.propPieces, tris: shell.tris };
   const after = o.mesh.liveTris;
@@ -79,7 +86,7 @@ const res = await page.evaluate(async ([tris, texture, joints, isStatic, B64]) =
   }
   o.paint = null;
   return { before, after, rig, welded, misses: sampler.misses, glb: await toB64(data) };
-}, [tris, texture, joints, isStatic, PAGE_B64]);
+}, [tris, texture, joints, isStatic, PAGE_B64, reach]);
 
 console.log(`welded ${res.welded.body} piece(s) into one closed skin` + (res.welded.props ? `, kept ${res.welded.props} prop(s) separate` : '') + ` (${res.welded.tris} triangles)`);
 console.log(`reduced ${res.before} -> ${res.after} triangles; colour baked from the full sculpt into a ${texture}x${texture} texture` + (res.misses ? ` (${res.misses} texels found no surface)` : ''));

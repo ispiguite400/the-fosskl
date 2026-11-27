@@ -570,6 +570,7 @@ Rig and animation (once rigged):
 | The model walks with a limp | It was sculpted mid-stride | T-pose (§9). `abs` angles hide it, but game code using `rig` won't |
 | Colours washed out in the game | sRGB vertex colours lit as linear | Load through `forge-loader.js` (it converts) |
 | Folds jump onto another limb | The surface probe reached a neighbouring form | Keep `reach` short (0.15–0.3); `C.fold` stops at a jump |
+| A big prop ships pale or blotchy, and `ship.mjs` says many "texels found no surface" | Reduced to a few thousand triangles, a building-sized prop drifts more than the default 3 cm search from its sculpt | `ship.mjs --reach` about 0.5% of the prop's size (0.35 for a 50 m crane) |
 | Nothing renders / the doctor fails | Playwright or Chromium missing, or the app copy stale | `npm i -g playwright`, or set `CHROME_PATH`; run `sync.sh` |
 
 ---

@@ -65,6 +65,10 @@ export class Game {
     this.swap = new Swap(this);
     this.hud = new HUD(this); this.ui = new UI(this);
     this.missions = new Missions(this);
+    this.world.placeLandmarks(this.assets);
+    // Teo's boat, moored beside Pier 3
+    this.boat = this.assets.prop('boat'); this.boat.position.set(58.5, SEA - 0.05, 826); this.scene.add(this.boat);
+    this.world.addCollider({ type: 'box', x0: 57, x1: 60, z0: 821.5, z1: 830.5, top: 3 });
     onProgress(0.95, 'Painting portraits');
     this.portraits = this.makePortraits();
     onProgress(1, 'Ready');
@@ -257,6 +261,7 @@ export class Game {
     wu.uFogNear.value = this.scene.fog.near; wu.uFogFar.value = this.scene.fog.far;
     for (const m of this.world.roadMats || []) m.roughness = 0.9 - this.sky.wet * 0.55;
     this.fx.update(dt);
+    if (this.boat) { this.boat.position.y = SEA - 0.05 + Math.sin(this.time * 1.1) * 0.06; this.boat.rotation.z = Math.sin(this.time * 0.8) * 0.025; this.boat.rotation.x = Math.sin(this.time * 0.6 + 1) * 0.012; }
     const v = this.player.vehicle;
     const sirens = this.police.cruisers.reduce((s, c) => Math.max(s, c.sirenOn && !c.wrecked ? 1 / (1 + c.pos.distanceTo(focus) / 40) : 0), 0);
     this.audio.update(v, v ? v.slip + (v.braking && Math.abs(v.speed) > 8 ? 3 : 0) : 0, sirens, focus);

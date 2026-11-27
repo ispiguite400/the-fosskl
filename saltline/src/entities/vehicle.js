@@ -11,6 +11,7 @@ import { PAINTS } from './assets.js';
 export const CAR_TYPES = {
   sedan: { model: 'sedan', label: 'Mareva Sedan', maxSpeed: 44, accel: 10, brake: 22, grip: 7.5, steer: 0.62, wb: 2.78, wx: 0.79, wf: 1.42, wr: -1.36, wheel: 1, len: 4.7, wid: 1.9, mass: 1400, health: 100, tail: [[0.68, 0.82, -2.33], [-0.68, 0.82, -2.33]] },
   coupe: { model: 'coupe', label: 'Vela GT', maxSpeed: 66, accel: 16, brake: 28, grip: 9.5, steer: 0.6, wb: 2.7, wx: 0.83, wf: 1.38, wr: -1.32, wheel: 1.03, len: 4.6, wid: 1.95, mass: 1300, health: 90, tail: [[0.5, 0.8, -2.26], [-0.5, 0.8, -2.26]] },
+  van: { model: 'van', label: 'Delivery Van', maxSpeed: 34, accel: 7.5, brake: 18, grip: 6.5, steer: 0.55, wb: 3.15, wx: 0.86, wf: 1.6, wr: -1.55, wheel: 1.05, len: 5.1, wid: 2.0, mass: 2300, health: 170, tail: [[0.9, 0.95, -2.5], [-0.9, 0.95, -2.5]] },
   cruiser: { model: 'cruiser', label: 'Police Cruiser', maxSpeed: 56, accel: 13.5, brake: 26, grip: 9, steer: 0.6, wb: 2.9, wx: 0.8, wf: 1.48, wr: -1.42, wheel: 1, len: 5.0, wid: 1.93, mass: 1700, health: 140, police: true, tail: [[0.69, 0.83, -2.43], [-0.69, 0.83, -2.43]] }
 };
 

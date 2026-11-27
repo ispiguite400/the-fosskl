@@ -26,7 +26,7 @@ export class Traffic {
       const dir = R() < 0.5 ? 1 : -1, lp = this.lanePos(e, d, dir);
       if (this.game.vehiclesNear(lp.x, lp.z, 12).length) continue;
       if (this.game.cameraSees(lp.x, lp.z, 140)) continue;           // never pop in where the player is looking
-      const kind = R() < 0.1 ? 'coupe' : 'sedan';
+      const r = R(), kind = r < 0.1 ? 'coupe' : r < 0.24 ? 'van' : 'sedan';
       const v = new Vehicle(this.game, kind, lp.x, lp.z, lp.h, { paint: R.pick(TRAFFIC_PAINTS), mode: 'traffic' });
       v.lane = { e, d, dir, v: SPEED[e.kind] * 0.8, cruise: SPEED[e.kind] * R.range(0.85, 1.05), wait: 0 };
       v.driverType = R() < 0.55 ? 'ped_m' : 'ped_w';

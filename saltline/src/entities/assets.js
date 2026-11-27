@@ -7,8 +7,8 @@
 import * as THREE from 'three';
 import { buildForgeCharacter } from './forge-loader.js';
 
-export const CHARACTERS = ['dez', 'sol', 'teo', 'vargas', 'cop', 'thug', 'ped_m', 'ped_w'];
-export const PROPS = ['sedan', 'coupe', 'cruiser', 'wheel', 'pistol', 'smg'];
+export const CHARACTERS = ['dez', 'sol', 'teo', 'vargas', 'cop', 'thug', 'ped_m', 'ped_w', 'ped_old', 'ped_t', 'worker'];
+export const PROPS = ['sedan', 'coupe', 'cruiser', 'van', 'wheel', 'pistol', 'smg', 'boat', 'lighthouse', 'observatory', 'fountain', 'crane'];
 
 export class Assets {
   constructor() { this.tpl = {}; this.paint = []; }

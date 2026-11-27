@@ -169,7 +169,7 @@ M.opts({ dyntopo: false, symmetryX: true, strokeSmoothing: 0, pressureRadius: fa
 | `forge.mjs build a.js b.js --out DIR --name N [--close "yaw,pitch,y,halfH;..."] [--load start.sculpt] [--no-save]` | Build, render, save the `.sculpt` |
 | `forge.mjs render FILE --out DIR [--close ...] [--cavity 0]` | Render any `.sculpt` / `.glb` / `.obj` / `.stl` / `.ply` |
 | `rig.mjs MODEL --out DIR --joints joints.json [--target 60000]` | A rig **check**: fit, bind, pose sheet (T-pose, arms lowered, step, arms up, crouch) |
-| **`ship.mjs MODEL.sculpt --out DIR --joints joints.json [--tris 2000-5000] [--clips my.js] [--texture 1024]`** | **The export.** Weld, reduce to 2,000–5,000 triangles, bake a texture from the full sculpt, rig, bake clips, render the game file. `--static` for a prop (no rig) |
+| **`ship.mjs MODEL.sculpt --out DIR --joints joints.json [--tris 2000-5000] [--clips my.js] [--texture 1024] [--reach 0.03]`** | **The export.** Weld, reduce to 2,000–5,000 triangles, bake a texture from the full sculpt, rig, bake clips, render the game file. `--static` for a prop (no rig). `--reach` (metres) is how far each texel searches for the sculpt's surface: keep 0.03 for characters, give big props about 0.5% of their size |
 | `animate.mjs NAME_game.glb --out DIR [--clips my.js] [--only walk,idle] [--frames 6]` | Clip strips, to check each clip (`ship.mjs` already bakes them) |
 
 Close-up spec: `yaw,pitch,y,halfHeight`. Yaw 0 faces the model's front, 1.57 its left side and
