@@ -14,7 +14,7 @@ const BODY = HEX('#2a5cae'), GLASS = HEX('#121518'), CARBON = HEX('#17181a');
 const WHEELS = [[0.82, 0.34, 1.38], [-0.82, 0.34, 1.38], [0.84, 0.35, -1.32], [-0.84, 0.35, -1.32]];
 PAINT.body = (x, y, z, nx, ny) => {
   const pillar = Math.abs(nx) > 0.5 && (z > 0.55 || z < -1.0);
-  if (y > 0.86 && y < 1.2 && Math.abs(ny) < 0.85 && z < 0.95 && z > -1.35 && !pillar) return mix(GLASS, HEX('#6a8296'), Math.max(0, Math.min(1, (y - 0.86) * 2 + Math.max(0, ny) * 0.6)));
+  if (y > 0.86 && y < 1.2 && Math.abs(ny) < 0.85 && z < 0.95 && z > -1.35 && !pillar) return glassKey(Math.max(0, Math.min(1, (y - 0.86) * 2 + Math.max(0, ny) * 0.6)));
   return carPaint(BODY, x, y, z, ny);
 };
 PAINT.carbon = (x, y, z) => (((Math.floor(x * 120) + Math.floor(z * 120)) & 1) ? CARBON : HEX('#24262a'));

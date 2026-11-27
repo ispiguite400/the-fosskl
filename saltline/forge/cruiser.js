@@ -14,7 +14,7 @@ const WHITE = HEX('#e9e9e6'), BLACK = HEX('#121314'), STRIPE = HEX('#4f9fd6'), G
 const WHEELS = [[0.8, 0.34, 1.48], [-0.8, 0.34, 1.48], [0.8, 0.34, -1.42], [-0.8, 0.34, -1.42]];
 PAINT.body = (x, y, z, nx, ny) => {
   const pillar = (Math.abs(nx) > 0.5 && (Math.abs(z + 0.25) < 0.05 || z > 0.64 || z < -1.25)) || (Math.abs(nx) < 0.5 && Math.abs(x) > 0.64);
-  if (y > 1.0 && y < 1.43 && Math.abs(ny) < 0.82 && !pillar) return mix(GLASS, HEX('#6a8296'), Math.max(0, Math.min(1, (y - 1.0) * 1.6 + Math.max(0, ny) * 0.6)));
+  if (y > 1.0 && y < 1.43 && Math.abs(ny) < 0.82 && !pillar) return glassKey(Math.max(0, Math.min(1, (y - 1.0) * 1.6 + Math.max(0, ny) * 0.6)));
   // white doors and roof, black hood, trunk and lower body, a blue stripe along the doors
   const door = Math.abs(z) < 1.05 && y > 0.5;
   if (door && Math.abs(y - 0.72) < 0.035 && Math.abs(x) > 0.6) return carPaint(STRIPE, x, y, z, ny);

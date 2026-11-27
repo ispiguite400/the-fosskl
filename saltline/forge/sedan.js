@@ -16,8 +16,8 @@ const WHEELS = [[0.79, 0.34, 1.42], [-0.79, 0.34, 1.42], [0.79, 0.34, -1.36], [-
 PAINT.body = (x, y, z, nx, ny) => {
   // the glasshouse, leaving the A, B and C pillars and the roof in body colour
   const pillar = (Math.abs(nx) > 0.5 && (Math.abs(z + 0.22) < 0.05 || z > 0.62 || z < -1.2)) || (Math.abs(nx) < 0.5 && Math.abs(x) > 0.64);
-  if (y > 1.0 && y < 1.42 && Math.abs(ny) < 0.82 && !pillar) return mix(GLASS, HEX('#6a8296'), clamp01((y - 1.0) * 1.6 + Math.max(0, ny) * 0.6));
-  if (y > 0.97 && y < 1.0) return CHROME;                                                                 // window trim
+  if (y > 1.0 && y < 1.42 && Math.abs(ny) < 0.82 && !pillar) return glassKey(clamp01((y - 1.0) * 1.6 + Math.max(0, ny) * 0.6));
+  if (y > 0.97 && y < 1.0 && Math.abs(nx) > 0.5 && z > -1.4 && z < 0.95) return CHROME;                  // window trim, on the cabin's sides only (not round the hood bulge)
   return carPaint(BODY, x, y, z, ny);
 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));

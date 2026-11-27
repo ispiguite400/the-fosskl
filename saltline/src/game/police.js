@@ -89,6 +89,7 @@ export class Police {
       if (dist < 110 || dist > 220 || g.cameraSees(p.x, p.z, 160) || g.vehiclesNear(p.x, p.z, 10).length) continue;
       const v = new Vehicle(g, 'cruiser', p.x, p.z, Math.atan2(P.x - p.x, P.z - p.z), { mode: 'pursuit' });
       v.sirenOn = true; v.keep = true; v.crew = 2; v.route = null; v.routeT = 0;
+      v.seat(new Character(g, 'cop', p.x, p.z, { faction: 'police', health: 90, name: 'Officer' }));
       this.cruisers.push(v); g.vehicles.push(v);
       return;
     }
@@ -123,6 +124,12 @@ export class Police {
       v.crew--; const r = v.right, side = v.crew % 2 ? 1 : -1;
       this.spawnCop(v.pos.x + r.x * side * 2, v.pos.z + r.y * side * 2);
     }
+  }
+  adoptCop(c, x, z) {
+    c.pos.set(x, this.game.world.groundAt(x, z), z);
+    c.equip('pistol'); c.ammo.pistol = 999; c.clip.pistol = 15;
+    c.ai = { mode: 'fight', t: 1, strafe: 1, onHurt: () => {} };
+    this.cops.push(c); this.game.characters.push(c);
   }
   spawnCop(x, z) {
     const g = this.game;

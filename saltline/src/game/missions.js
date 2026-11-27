@@ -325,6 +325,7 @@ const SCRIPTS = {
     const s = g.world.sidewalkNear(b.x, b.z, 70, 30, R) || { x: b.x - 40, z: b.z };
     const run = k.car('coupe', s.x, s.z, 0, 'teal');
     run.mode = 'pursuit'; run.keep = true; run.fleeing = true; run.health = 70;
+    run.seat(new Character(g, 'thug', run.pos.x, run.pos.z, { faction: 'gang' }));
     k.failIf(() => run.pos.distanceTo(g.player.position) > 480, 'The getaway car escaped.');
     g.hud.blip('mission', run, null, '#ff4d4d', 'car');
     k.obj('Stop the getaway car — ram it or shoot it until it is wrecked');

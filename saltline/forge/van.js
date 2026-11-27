@@ -16,7 +16,7 @@ PAINT.body = (x, y, z, nx, ny) => {
   // the windscreen and the cab's side windows; the cargo box is blind
   const cabSide = Math.abs(nx) > 0.5 && z > 1.0 && z < 1.75 && y > 1.25 && y < 1.85;
   const screen = nx * nx < 0.25 && ny < 0.8 && z > 1.6 && y > 1.25 && y < 1.95;
-  if (cabSide || screen) return mix(GLASS, HEX('#6a8296'), Math.max(0, Math.min(1, (y - 1.25) * 1.2 + Math.max(0, ny) * 0.6)));
+  if (cabSide || screen) return glassKey(Math.max(0, Math.min(1, (y - 1.25) * 1.2 + Math.max(0, ny) * 0.6)));
   if (Math.abs(nx) > 0.6 && Math.abs(z - 0.2) < 0.006 && y > 0.5 && y < 1.9) return HEX('#1a1a1a');     // the sliding door's seam
   return carPaint(BODY, x, y, z, ny);
 };

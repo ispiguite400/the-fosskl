@@ -133,12 +133,13 @@ export class Character {
     this.sync();
   }
   sync() {
+    if (this.seatedIn) return;                  // riding in a car: the car carries the group
     this.group.position.copy(this.pos);
     this.group.rotation.y = this.heading;
   }
   setVisible(v) { this.group.visible = v; }
   dispose() {
-    this.game.scene.remove(this.group);
+    if (this.group.parent) this.group.parent.remove(this.group);
     this.mixer.stopAllAction();
     if (this.mesh.material !== this.game.assets.tpl[this.type].mesh.material) this.mesh.material.dispose();
   }

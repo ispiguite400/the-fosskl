@@ -4,6 +4,7 @@
  * pick a new road at every node. A knock turns one into a free physical car.
  */
 import { Vehicle } from '../entities/vehicle.js';
+import { Character } from '../entities/character.js';
 import { pointAt } from '../world/world.js';
 import { R, clamp, damp, dampAngle } from '../core/util.js';
 import { TRAFFIC_PAINTS } from '../entities/assets.js';
@@ -29,7 +30,8 @@ export class Traffic {
       const r = R(), kind = r < 0.1 ? 'coupe' : r < 0.24 ? 'van' : 'sedan';
       const v = new Vehicle(this.game, kind, lp.x, lp.z, lp.h, { paint: R.pick(TRAFFIC_PAINTS), mode: 'traffic' });
       v.lane = { e, d, dir, v: SPEED[e.kind] * 0.8, cruise: SPEED[e.kind] * R.range(0.85, 1.05), wait: 0 };
-      v.driverType = R() < 0.55 ? 'ped_m' : 'ped_w';
+      v.driverType = R.pick(['ped_m', 'ped_m', 'ped_w', 'ped_w', 'ped_old', 'ped_t', 'worker']);
+      v.seat(new Character(this.game, v.driverType, lp.x, lp.z, { faction: 'civ', health: 60 }));
       this.cars.push(v); this.game.vehicles.push(v);
       return v;
     }

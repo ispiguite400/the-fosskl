@@ -126,7 +126,7 @@ export class Swap {
     const old = T.oldBody;
     if (old) {
       old.isPlayer = false; old.faction = 'crew'; old.keep = false;
-      if (old.vehicle) { const v = old.vehicle; old.vehicle = null; old.setVisible(true); v.mode = 'parked'; v.driver = null; old.pos.set(v.pos.x + 2, v.pos.y, v.pos.z); }
+      if (old.vehicle) { const v = old.vehicle; v.unseat(); old.vehicle = null; old.setVisible(true); v.mode = 'parked'; v.driver = null; old.pos.set(v.pos.x + 2, v.pos.y, v.pos.z); }
       old.ai = { mode: 'walk', walk: g.world.sidewalkNear(old.pos.x, old.pos.z, 80, 0, Math.random)?.walk || g.world.sidewalks[0], u: 0, dir: 1, speed: 1.3, onHurt: () => {} };
       g.peds.list.push(old);
     }

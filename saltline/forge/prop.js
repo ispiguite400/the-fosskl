@@ -32,6 +32,10 @@ function carPaint(c, x, y, z, ny) {
   c = c.map((v) => v * (1 + (N(x, y, z, 400) - 0.5) * 0.03));
   return mix(c, HEX('#5a5048'), Math.max(0, 0.5 - y) * 0.5 * (0.6 + F(x + 9, y, z, 10) * 0.8));
 }
+// car glass is painted in a KEY CYAN (equal green and blue, almost no red) that nothing else uses: the
+// game finds it in the texture and renders it as see-through tinted glass, so drivers show. The key's
+// brightness carries the sky reflection (t = 0 dark glass, 1 bright reflection)
+const glassKey = (t) => { const v = 0.3 + 0.55 * Math.max(0, Math.min(1, t)); return [v * 0.06, v, v]; };
 // strokes along a world polyline, from a view looking back along dir
 function groove(pts, dir, r, s) { M.at(pts[pts.length >> 1], dir, 0.6); M.wstroke('crease', pts, r || 0.006, s || 0.45); }
 function finishProp(o = {}) {

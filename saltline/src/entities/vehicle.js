@@ -9,10 +9,10 @@ import { clamp, damp, lerp, wrapAngle } from '../core/util.js';
 import { PAINTS } from './assets.js';
 
 export const CAR_TYPES = {
-  sedan: { model: 'sedan', label: 'Mareva Sedan', maxSpeed: 44, accel: 10, brake: 22, grip: 7.5, steer: 0.62, wb: 2.78, wx: 0.79, wf: 1.42, wr: -1.36, wheel: 1, len: 4.7, wid: 1.9, mass: 1400, health: 100, tail: [[0.68, 0.82, -2.33], [-0.68, 0.82, -2.33]] },
-  coupe: { model: 'coupe', label: 'Vela GT', maxSpeed: 66, accel: 16, brake: 28, grip: 9.5, steer: 0.6, wb: 2.7, wx: 0.83, wf: 1.38, wr: -1.32, wheel: 1.03, len: 4.6, wid: 1.95, mass: 1300, health: 90, tail: [[0.5, 0.8, -2.26], [-0.5, 0.8, -2.26]] },
-  van: { model: 'van', label: 'Delivery Van', maxSpeed: 34, accel: 7.5, brake: 18, grip: 6.5, steer: 0.55, wb: 3.15, wx: 0.86, wf: 1.6, wr: -1.55, wheel: 1.05, len: 5.1, wid: 2.0, mass: 2300, health: 170, tail: [[0.9, 0.95, -2.5], [-0.9, 0.95, -2.5]] },
-  cruiser: { model: 'cruiser', label: 'Police Cruiser', maxSpeed: 56, accel: 13.5, brake: 26, grip: 9, steer: 0.6, wb: 2.9, wx: 0.8, wf: 1.48, wr: -1.42, wheel: 1, len: 5.0, wid: 1.93, mass: 1700, health: 140, police: true, tail: [[0.69, 0.83, -2.43], [-0.69, 0.83, -2.43]] }
+  sedan: { model: 'sedan', label: 'Mareva Sedan', maxSpeed: 44, accel: 10, brake: 22, grip: 7.5, steer: 0.62, wb: 2.78, wx: 0.79, wf: 1.42, wr: -1.36, wheel: 1, len: 4.7, wid: 1.9, mass: 1400, health: 100, tail: [[0.68, 0.82, -2.33], [-0.68, 0.82, -2.33]], seat: [0.4, 0.16, -0.22] },
+  coupe: { model: 'coupe', label: 'Vela GT', maxSpeed: 66, accel: 16, brake: 28, grip: 9.5, steer: 0.6, wb: 2.7, wx: 0.83, wf: 1.38, wr: -1.32, wheel: 1.03, len: 4.6, wid: 1.95, mass: 1300, health: 90, tail: [[0.5, 0.8, -2.26], [-0.5, 0.8, -2.26]], seat: [0.42, 0.0, -0.42] },
+  van: { model: 'van', label: 'Delivery Van', maxSpeed: 34, accel: 7.5, brake: 18, grip: 6.5, steer: 0.55, wb: 3.15, wx: 0.86, wf: 1.6, wr: -1.55, wheel: 1.05, len: 5.1, wid: 2.0, mass: 2300, health: 170, tail: [[0.9, 0.95, -2.5], [-0.9, 0.95, -2.5]], seat: [0.48, 0.55, 1.15] },
+  cruiser: { model: 'cruiser', label: 'Police Cruiser', maxSpeed: 56, accel: 13.5, brake: 26, grip: 9, steer: 0.6, wb: 2.9, wx: 0.8, wf: 1.48, wr: -1.42, wheel: 1, len: 5.0, wid: 1.93, mass: 1700, health: 140, police: true, tail: [[0.69, 0.83, -2.43], [-0.69, 0.83, -2.43]], seat: [0.42, 0.17, -0.24] }
 };
 
 export class Vehicle {
@@ -53,6 +53,22 @@ export class Vehicle {
     this.radius = T.wid / 2;
     this.id = Vehicle.next = (Vehicle.next || 0) + 1;
     this.sync();
+  }
+  // someone at the wheel: parented to the car, playing the forged Drive clip
+  seat(ch) {
+    if (this.seated && this.seated !== ch) this.unseat();
+    this.seated = ch; ch.seatedIn = this;
+    this.group.add(ch.group);
+    ch.group.position.fromArray(this.T.seat); ch.group.rotation.set(0, 0, 0);
+    ch.setVisible(true); ch.play('drive', { fade: 0.05 });
+    if (ch.weaponMesh) ch.weaponMesh.visible = false;
+  }
+  unseat() {
+    const ch = this.seated; if (!ch) return null;
+    this.seated = null; ch.seatedIn = null;
+    this.game.scene.add(ch.group);
+    if (ch.weaponMesh) ch.weaponMesh.visible = !ch.dead;
+    return ch;
   }
   get forward() { return new THREE.Vector2(Math.sin(this.heading), Math.cos(this.heading)); }
   get right() { return new THREE.Vector2(-Math.cos(this.heading), Math.sin(this.heading)); }
@@ -163,6 +179,12 @@ export class Vehicle {
       if (this.wreckTime < 6 && !this.drowned && Math.random() < dt * 20) this.game.fx.smoke(this.pos.x, this.pos.y + 1.2, this.pos.z, true);
       if (!this.exploded && this.wreckTime > 4 && !this.drowned) { this.exploded = true; this.game.explode(this.pos.x, this.pos.y + 0.8, this.pos.z, this); }
     } else if (this.health < 35 && Math.random() < dt * 8) this.game.fx.smoke(this.pos.x + this.forward.x * this.T.len * 0.35, this.pos.y + 1.1, this.pos.z + this.forward.y * this.T.len * 0.35, false);
+    // a driver who is not the player animates here, and only near the camera
+    const d = this.seated;
+    if (d && !d.isPlayer) {
+      d.group.visible = !this.exploded;
+      if (this.game.camera.position.distanceTo(this.pos) < 90) d.mixer.update(dt);
+    }
     this.wheelSpin += this.speed * dt / (0.34 * this.T.wheel);
     for (const w of this.wheels) {
       w.spin.rotation.x = this.wheelSpin;
@@ -182,8 +204,9 @@ export class Vehicle {
     this.group.rotateY(this.heading); this.group.rotateX(-this.pitch); this.group.rotateZ(-this.roll);   // roll > 0: the right side (-X) up
   }
   dispose() {
+    if (this.seated && !this.seated.isPlayer) { const d = this.seated; this.seated = null; d.dispose(); }
     this.game.scene.remove(this.group);
-    if (this.body.material !== this.game.assets.tpl[this.T.model].mesh.material) this.body.material.dispose();
+    this.body.material.dispose();
     this.tailMat.dispose(); this.headMat.dispose();
   }
 }

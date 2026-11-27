@@ -93,8 +93,9 @@ export class Peds {
   }
   charactersNearList(x, z, r) { return this.list.filter((c) => !c.dead && Math.abs(c.pos.x - x) < r && Math.abs(c.pos.z - z) < r && Math.hypot(c.pos.x - x, c.pos.z - z) < r); }
   // someone stepped out of a car (a jacked driver): give them legs and fear
-  ejected(type, x, z, from) {
-    const c = new Character(this.game, type, x, z, { faction: 'civ', health: 60 });
+  ejected(type, x, z, from, existing) {
+    const c = existing || new Character(this.game, type, x, z, { faction: 'civ', health: 60 });
+    if (existing) { c.pos.set(x, this.game.world.groundAt(x, z), z); c.heading = Math.atan2(x - from.x, z - from.z); c.play('run'); }
     const s = this.game.world.sidewalkNear(x, z, 60, 0, R) || { walk: this.game.world.sidewalks[0], side: 0, t: 0 };
     c.ai = { mode: 'flee', t: 10, from: from.clone(), walk: s.walk, u: 0, dir: 1, speed: 1.4, onHurt: (f) => this.scare(c, f ? f.pos : c.pos, true) };
     this.list.push(c); this.game.characters.push(c);

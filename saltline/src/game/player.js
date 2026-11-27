@@ -111,16 +111,19 @@ export class Player {
       // a jacking: the driver is pulled out and runs
       g.traffic.release(best);
       const l = best.right.multiplyScalar(-1);
-      g.peds.ejected(best.driverType || 'ped_m', best.pos.x + l.x * 2.2, best.pos.z + l.y * 2.2, b.pos);
+      g.peds.ejected(best.driverType || 'ped_m', best.pos.x + l.x * 2.2, best.pos.z + l.y * 2.2, b.pos, best.unseat());
       best.driverType = null;
       g.police.crime('jack', b.pos);
-    } else if (best.mode === 'pursuit') { g.police.crime('jack', b.pos, { direct: true }); g.police.cruisers = g.police.cruisers.filter((v) => v !== best); best.sirenOn = false; }
+    } else if (best.mode === 'pursuit') {
+      g.police.crime('jack', b.pos, { direct: true }); g.police.cruisers = g.police.cruisers.filter((v) => v !== best); best.sirenOn = false;
+      const cop = best.unseat(); if (cop) { const l = best.right.multiplyScalar(-1); g.police.adoptCop(cop, best.pos.x + l.x * 2.2, best.pos.z + l.y * 2.2); }
+    } else if (best.seated) { const d = best.unseat(); if (d) d.dispose(); }
     this.enter(best);
   }
   enter(v) {
     const b = this.body;
     this.vehicle = v; b.vehicle = v; v.mode = 'player'; v.driver = b; v.keep = true; v.driverType = null;
-    b.setVisible(false); b.equip(b.weapon);
+    v.seat(b);
     this.yaw = v.heading;
     this.game.audio.blip(520);
     this.game.onEnterVehicle(v);
@@ -135,8 +138,9 @@ export class Player {
       b.pos.set(v.pos.x, v.pos.y + 1.8, v.pos.z);
     }
     b.heading = v.heading; b.vel.set(0, 0, 0);
+    v.unseat();
     v.mode = 'parked'; v.driver = null; b.vehicle = null; this.vehicle = null;
-    b.setVisible(true);
+    b.setVisible(true); b.play('idle', { fade: 0.15 });
     this.yaw = v.heading;
     g.onExitVehicle(v);
   }
