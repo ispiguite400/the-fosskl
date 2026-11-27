@@ -105,8 +105,7 @@ export class Player {
   }
   tryEnter() {
     const g = this.game, b = this.body;
-    let best = null, bd = 5;
-    for (const v of g.vehiclesNear(b.pos.x, b.pos.z, 6)) { const d = v.pos.distanceTo(b.pos); if (d < bd && !v.wrecked && !v.sinking) { bd = d; best = v; } }
+    const best = g.enterableCar(b);
     if (!best) return;
     if (best.mode === 'traffic' || (best.mode === 'free' && best.driverType)) {
       // a jacking: the driver is pulled out and runs

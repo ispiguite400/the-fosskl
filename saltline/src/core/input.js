@@ -17,7 +17,7 @@ const BIND = {
   nextWeapon: { keys: ['KeyE'], pad: [PAD.RB] },
   prevWeapon: { keys: ['KeyQ'], pad: [] },
   swap:     { keys: ['Tab'], pad: [PAD.DOWN] },               // hold for the character wheel
-  phone:    { keys: ['KeyT', 'ArrowUp'], pad: [PAD.UP] },
+  phone:    { keys: ['KeyT'], pad: [PAD.UP] },                  // not ArrowUp: that drives forward
   map:      { keys: ['KeyM'], pad: [PAD.BACK] },
   pause:    { keys: ['Escape', 'KeyP'], pad: [PAD.START] },
   ability:  { keys: ['KeyC'], pad: [PAD.LS] },
@@ -41,6 +41,9 @@ export class Input {
     this.canvas = canvas;
     this.keys = new Set();
     this.mouse = new Set();
+    // taps: a key or click that went down since the last frame counts for that frame even if it is
+    // already up again, so a quick tap is never lost between two frames on a slow machine
+    this.tapKeys = new Set(); this.tapMouse = new Set();
     this.prev = new Set();
     this.now = new Set();
     this.mdx = 0; this.mdy = 0; this.wheel = 0;
@@ -51,16 +54,21 @@ export class Input {
     this.locked = false;
     addEventListener('keydown', (e) => {
       if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
-      this.keys.add(e.code); this.usingPad = false;
+      this.keys.add(e.code); this.tapKeys.add(e.code); this.usingPad = false;
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => { this.keys.clear(); this.mouse.clear(); });
-    canvas.addEventListener('mousedown', (e) => { this.mouse.add(e.button); this.usingPad = false; if (this.wantLock && !this.locked) this.lock(); });
+    canvas.addEventListener('mousedown', (e) => { this.mouse.add(e.button); this.tapMouse.add(e.button); this.usingPad = false; if (this.wantLock && !this.locked) this.lock(); });
     addEventListener('mouseup', (e) => this.mouse.delete(e.button));
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.locked) { this.mdx += e.movementX; this.mdy += e.movementY; } });
     addEventListener('wheel', (e) => { this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
+    // browsers swallow the Esc that releases the mouse, so losing the lock is how we hear "pause"
+    document.addEventListener('pointerlockchange', () => {
+      const was = this.locked;
+      this.locked = document.pointerLockElement === canvas;
+      if (was && !this.locked && this.onUnlock) this.onUnlock();
+    });
     this.wantLock = false;
   }
   lock() { try { const p = this.canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) { /* not allowed yet */ } }
@@ -76,11 +84,14 @@ export class Input {
     if (this.pad && this.pad.buttons.some((b) => b.pressed)) this.usingPad = true;
     for (const [name, b] of Object.entries(BIND)) {
       let on = false;
-      if (b.keys) for (const k of b.keys) if (this.keys.has(k)) on = true;
-      if (b.mouse) for (const m of b.mouse) if (this.mouse.has(m)) on = true;
+      if (b.keys) for (const k of b.keys) if (this.keys.has(k) || this.tapKeys.has(k)) on = true;
+      if (b.mouse) for (const m of b.mouse) if (this.mouse.has(m) || this.tapMouse.has(m)) on = true;
       if (this.pad && b.pad) for (const i of b.pad) { const bt = this.pad.buttons[i]; if (bt && (bt.pressed || bt.value > 0.4)) on = true; }
       if (on) this.now.add(name);
     }
+    // a tap held over from a frame where the key was both pressed and released counts once, now;
+    // keep a tap for one more frame if this frame already shows it down, so released() still fires next frame
+    this.tapKeys.clear(); this.tapMouse.clear();
     // the look delta for this frame
     this.lookX = this.mdx * 0.0022 * this.sens; this.lookY = this.mdy * 0.0022 * this.sens * (this.invertY ? -1 : 1);
     this.mdx = 0; this.mdy = 0;

@@ -761,6 +761,23 @@ export class World {
     }
     return best;
   }
+  // somewhere a parked car can stand near (x, z): the spot itself if it is clear of buildings, else
+  // the kerbside lane of the nearest road, facing along it
+  parkingSpot(x, z, h = 0) {
+    const f = [Math.sin(h), Math.cos(h)], clear = (px, pz, ph) => {
+      const fx = Math.sin(ph), fz = Math.cos(ph);
+      return [-1.6, 0, 1.6].every((k) => !this.collide(px + fx * k, pz + fz * k, 1.05, 0.2).hit) && this.groundAt(px, pz) > -0.5;
+    };
+    void f;
+    if (clear(x, z, h)) return { x, z, h };
+    const n = this.nearestEdge(x, z);
+    if (!n) return { x, z, h };
+    const e = n.e, k = n.s.k, [ax, az] = e.pts[k], [bx, bz] = e.pts[Math.min(k + 1, e.pts.length - 1)];
+    const l = Math.hypot(bx - ax, bz - az) || 1, dx = (bx - ax) / l, dz = (bz - az) / l;
+    const px = ax + (bx - ax) * n.s.t, pz = az + (bz - az) * n.s.t, off = e.width / 2 - 1.4;
+    return { x: px - dz * off, z: pz + dx * off, h: Math.atan2(dx, dz) };       // the right-hand kerb, facing with the traffic
+  }
+
   // a random spot on a sidewalk near (x, z), at least minD away
   sidewalkNear(x, z, maxD, minD, R) {
     for (let tries = 0; tries < 20; tries++) {

@@ -146,7 +146,8 @@ export class Missions {
         });
       },
       car: (kind, x, z, h, paint) => {
-        const v = new Vehicle(g, kind, x, z, h, { paint, mode: 'parked' });
+        const sp = g.world.parkingSpot(x, z, h);                         // never inside a building
+        const v = new Vehicle(g, kind, sp.x, sp.z, sp.h, { paint, mode: 'parked' });
         v.keep = true; g.vehicles.push(v); M.spawned.push(v); return v;
       },
       person: (type, x, z, o = {}) => {
@@ -274,7 +275,7 @@ const SCRIPTS = {
     await k.say('dez', 'Quietly. Sure. What is in it?');
     await k.say('vargas', 'Paperwork. Very heavy paperwork. Take my green sedan, it is outside.');
     const c = k.place('cantina');
-    const car = k.car('sedan', c.x + 10, c.z + 20, Math.PI / 2, 'green');
+    const car = k.car('sedan', c.x + 9, c.z + 14, 0, 'green');
     k.failIf(() => car.wrecked, 'Vargas\'s car was destroyed.');
     k.obj('Get in Vargas\'s green sedan');
     g.hud.blip('mission', car, null, '#7cff9a', 'car');
@@ -385,7 +386,7 @@ const SCRIPTS = {
     // Part two: Teo brings the distraction
     await k.swapTo('teo', 'he brings the distraction');
     const hq = k.place('police');
-    const cruiser = k.car('cruiser', hq.x + 6, hq.z + 6, 0, null);
+    const cruiser = k.car('cruiser', hq.x - 9, hq.z + 6, 0, null);
     k.failIf(() => cruiser.wrecked && !g.missions.blownUp, 'The cruiser was wrecked too early.');
     k.obj('Steal a police cruiser from outside Police HQ');
     g.hud.blip('mission', cruiser, null, '#7fb4d8', 'car');

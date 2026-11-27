@@ -37,6 +37,7 @@ export class Game {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 5000);
     this.input = new Input(canvas); this.input.sens = this.settings.sens; this.input.invertY = this.settings.invertY;
+    this.input.onUnlock = () => { if (this.started && !this.paused && !this.ui.modal) this.pause(); };
     this.audio = new Audio(); this.audio.vol = { ...this.settings.vol };
     this.voice = new Voice(this.settings.voice);
     this.audio.speak = (who, text) => (this.player && this.player.vehicle && this.audio.radioOn ? this.voice.say(who, text, { ambient: true }) : Promise.resolve());
@@ -82,7 +83,8 @@ export class Game {
     this.hours = 9.5;
     this.missions.setupCards();
     // a car to start with, parked outside the garage
-    const v = new Vehicle(this, 'sedan', p.x + 6, p.z - 8, Math.PI / 2, { paint: 'orange' }); v.keep = true; this.vehicles.push(v);
+    const sp = this.world.parkingSpot(p.x + 6, p.z + 9, Math.PI / 2);
+    const v = new Vehicle(this, 'sedan', sp.x, sp.z, sp.h, { paint: 'orange' }); v.keep = true; this.vehicles.push(v);
     this.begin();
     setTimeout(() => { if (this.player.id === 'dez' && !this.missions.active) this.intro(); }, 1500);
   }
@@ -144,6 +146,15 @@ export class Game {
     return this.frustum.containsPoint(new THREE.Vector3(x, this.world.groundAt(x, z) + 1, z));
   }
   threat(pos, r) { this.threats.push({ x: pos.x, z: pos.z, r, t: 0.2 }); if (pos.distanceTo && this.player.body && pos.distanceTo(this.player.position) < 60) this.lastCombat = this.time; }
+  // the car a person standing at b could get into: the nearest whose body (not centre) is within reach
+  enterableCar(b) {
+    let best = null, bd = 3.4;
+    for (const v of this.vehiclesNear(b.pos.x, b.pos.z, 7)) {
+      if (v.wrecked || v.sinking || Math.abs(v.pos.y - b.pos.y) > 2.5) continue;
+      for (const [cx, cz] of v.circles()) { const d = Math.hypot(cx - b.pos.x, cz - b.pos.z) - v.radius; if (d < bd) { bd = d; best = v; } }
+    }
+    return best;
+  }
   removeVehicle(v) { const i = this.vehicles.indexOf(v); if (i >= 0) this.vehicles.splice(i, 1); v.dispose(); }
   removeCharacter(c) { const i = this.characters.indexOf(c); if (i >= 0) this.characters.splice(i, 1); c.dispose(); }
 
@@ -175,8 +186,10 @@ export class Game {
     const st = STATIONS[this.audio.station]; this.hud.radio(st.name, st.tag);
   }
   onExitVehicle() { this.audio.setRadio(false); }
-  radioNext() { const n = (this.audio.station + 1) % STATIONS.length; this.audio.setRadio(true, n); this.hud.radio(STATIONS[n].name, STATIONS[n].tag); this.voice.stop(); }
-  radioOff() { this.audio.setRadio(false); this.hud.radio(null); this.voice.stop(); }
+  radioNext() { const n = (this.audio.station + 1) % STATIONS.length; this.audio.setRadio(true, n); this.hud.radio(STATIONS[n].name, STATIONS[n].tag); this.quietDJ(); }
+  radioOff() { this.audio.setRadio(false); this.hud.radio(null); this.quietDJ(); }
+  // a station change cuts the DJ mid-sentence, never the story
+  quietDJ() { const c = this.voice.current; if (c && c.opts.ambient) this.voice.cutAmbient(); }
   onHeatCleared() {}
   onSwitched(id) { this.hud.toast('Now playing as ' + CREW[id].name, 'info'); this.save(); }
   async call(who) {
@@ -269,7 +282,7 @@ export class Game {
     this.hud.update(dt);
     // a prompt for the nearest car
     if (!this.player.vehicle && !this.missions.active && b && !this.player.dead) {
-      const near = this.vehiclesNear(b.pos.x, b.pos.z, 4).find((x) => !x.wrecked && x.pos.distanceTo(b.pos) < 4.5);
+      const near = this.enterableCar(b);
       if (near) this.hud.prompt('F', near.mode === 'traffic' ? 'Steal the ' + near.T.label : 'Get in the ' + near.T.label);
     }
     // autosave now and then

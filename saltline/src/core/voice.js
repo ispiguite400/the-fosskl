@@ -52,11 +52,23 @@ export class Voice {
     return en.length ? en[(id.length * 3) % en.length] : this.voices[0] || null;
   }
   // say a line: returns a promise that resolves when it has been spoken (or would have been read)
+  // say a line. Ambient lines (crowd shouts, radio DJs) are dropped when someone is already talking,
+  // and a story line cuts an ambient one off, so chatter never holds up the dialogue
   say(id, text, opts = {}) {
+    if (opts.ambient && (this.busy || this.queue.length)) return Promise.resolve();
+    if (!opts.ambient && this.busy && this.current && this.current.opts.ambient) this.cutAmbient();
     return new Promise((resolve) => { this.queue.push({ id, text, resolve, opts }); this.pump(); });
+  }
+  cutAmbient() {
+    const q = this.current; this.current = null;
+    if (this.synth) this.synth.cancel();
+    if (this.audio) { this.audio.pause(); this.audio = null; }
+    clearTimeout(this.timer); this.busy = false;
+    if (q) q.resolve();
   }
   stop() {
     for (const q of this.queue) q.resolve(); this.queue = [];
+    if (this.current) { this.current.resolve(); this.current = null; }      // whoever waits on the line in progress carries on
     if (this.synth) this.synth.cancel();
     if (this.audio) { this.audio.pause(); this.audio = null; }
     if (this.timer) clearTimeout(this.timer);
@@ -65,11 +77,11 @@ export class Voice {
   pump() {
     if (this.busy || !this.queue.length) return;
     const q = this.queue.shift();
-    this.busy = true;
+    this.busy = true; this.current = q;
     const c = CAST[q.id] || CAST.ped;
     this.onLine && this.onLine(c.name || q.opts.name || '', q.text, c.color, q.opts);
     const readTime = 1200 + q.text.length * 55;
-    const done = () => { if (!this.busy) return; this.busy = false; clearTimeout(this.timer); this.onEnd && this.onEnd(); q.resolve(); setTimeout(() => this.pump(), 120); };
+    const done = () => { if (!this.busy || this.current !== q) return; this.busy = false; this.current = null; clearTimeout(this.timer); this.onEnd && this.onEnd(); q.resolve(); setTimeout(() => this.pump(), 120); };
     this.timer = setTimeout(done, readTime + 9000);           // never hang the game on a voice that never ends
     if (!this.s.enabled) { clearTimeout(this.timer); this.timer = setTimeout(done, readTime); return; }
     if (this.s.provider === 'azure' && this.s.azureKey) { this.azure(q.id, q.text).then(done, () => this.browser(q, c, done, readTime)); return; }

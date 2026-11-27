@@ -107,6 +107,7 @@ export class Audio {
   // per frame: engine revs, skid, siren loudness
   update(car, skid, siren, listener) {
     if (!this.ctx) return;
+    skid = Number.isFinite(skid) ? skid : 0; siren = Number.isFinite(siren) ? siren : 0;   // Web Audio throws on NaN
     this.listener = listener;
     const t = this.ctx.currentTime;
     if (car) {

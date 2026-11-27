@@ -45,7 +45,7 @@ export class Vehicle {
     game.scene.add(this.group);
     this.pos = new THREE.Vector3(x, game.world.groundAt(x, z), z);
     this.heading = heading; this.vel = new THREE.Vector2(); this.yawRate = 0; this.vy = 0;
-    this.speed = 0; this.steer = 0; this.health = T.health; this.wrecked = false; this.wreckTime = 0;
+    this.speed = 0; this.slip = 0; this.throttle = 0; this.steer = 0; this.health = T.health; this.wrecked = false; this.wreckTime = 0;
     this.driver = null; this.mode = opts.mode || 'parked';      // 'parked' | 'player' | 'traffic' | 'pursuit' | 'free'
     this.pitch = 0; this.roll = 0; this.wheelSpin = 0; this.braking = 0;
     this.boost = 0; this.sinking = 0;
