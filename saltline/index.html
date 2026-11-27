@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SALTLINE — Isla Mareva</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">{ "imports": { "three": "../vendor/three.module.js" } }</script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="hud"></div>
+  <div id="ui"></div>
+  <div id="title">
+    <div class="logo"><h1>SALTLINE</h1><p>ISLA MAREVA</p></div>
+    <div class="menu">
+      <button data-a="continue">Continue</button>
+      <button data-a="new">New game</button>
+      <button data-a="settings">Settings &amp; voices</button>
+      <button data-a="controls">Controls</button>
+    </div>
+    <p class="foot">Three lives. One island. Everyone owes somebody.<br><small>Every character, car and gun was sculpted with Advance Forge · voices by Microsoft text-to-speech</small></p>
+  </div>
+  <div id="loading"><div class="logo"><h1>SALTLINE</h1></div><div class="track"><i></i></div><span>Loading</span></div>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

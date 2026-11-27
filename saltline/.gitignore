@@ -1,0 +1,9 @@
+# Full-detail sculpts (~17 MB each) rebuild with `node forge/make.mjs NAME` from the committed build scripts.
+forge/out/**/*.sculpt
+# ship.mjs output; the game reads the copy in assets/models/
+forge/out/**/*_game.glb
+# keep the review renders that matter: sheets, face, game sheet, game face, walk
+forge/out/**/*-close2.png
+forge/out/**/*-close3.png
+forge/out/**/*_game_anim_*.png
+!forge/out/**/*_game_anim_walk.png

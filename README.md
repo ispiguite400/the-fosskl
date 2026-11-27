@@ -9,6 +9,10 @@ a story that runs from a burning village to a god above the clouds.
 Everything is generated at runtime — terrain, models, music, menu artwork. The
 only dependency is a vendored copy of Three.js.
 
+> **Also in this repository:** [`saltline/`](saltline/README.md) — **SALTLINE: Isla Mareva**, an open-world
+> crime game with three switchable characters, Microsoft TTS voices, and every character, car and gun
+> made with Advance Forge. Serve the repo root and open `/saltline/`.
+
 ---
 
 ## Running it
