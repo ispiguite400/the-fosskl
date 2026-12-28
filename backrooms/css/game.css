@@ -1,0 +1,15 @@
+@font-face { font-family: 'VT323'; src: url('../assets/fonts/vt323.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Special Elite'; src: url('../assets/fonts/special-elite.woff2') format('woff2'); font-display: block; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b0a06; overflow: hidden; overscroll-behavior: none; }
+#view, #hud { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
+#hud { pointer-events: none; display: none; }
+#shade { position: fixed; inset: 0; pointer-events: none; }
+#shade.full { background: rgba(10, 9, 5, .82); }
+#shade.left { background: linear-gradient(90deg, rgba(8, 7, 3, .92), rgba(8, 7, 3, .74) 44%, rgba(8, 7, 3, 0) 66%); }
+#shade.dead { background: rgba(12, 2, 1, .9); }
+#shade.paper { background: rgba(236, 228, 200, .97); }
+#shade.load { background: #0b0a06; }
+/* the menu is drawn at 1280x800 and scaled to fit, whatever the window's shape */
+#ui { position: fixed; top: 50%; left: 50%; width: min(100vw, 160vh); height: min(100vh, 62.5vw); transform: translate(-50%, -50%); touch-action: none; cursor: default; }
+noscript { position: fixed; inset: 0; display: grid; place-items: center; color: #f4ecd0; font: 20px monospace; }
