@@ -31,7 +31,7 @@ export class Me {
   }
   reset(keep) { this.hp = 100; this.down = false; this.rec.down = false; if (!keep) { this.weapons?.forEach(w => w?.root.removeFromParent()); this.hands.forEach(h => { h.item = h.grab = null; }); this.weapons = [null, null, null]; this.ammo = { '9mm': 0, '.38': 0, '12ga': 0 }; this.wood = 3; this.metal = 0; this.almond = 0; this.cam.film = 6; } this.slot = 0; this.swing = null; this.invuln = 0; this.regen = 0; this.build = false; this.revive = 0; }
   setLook(l) { this.vmHands.forEach(h => { h.setLook(l); h.sleeve.setLook(l); }); this.hands.forEach(h => h.g.setLook(l)); this.look = l; this.rec.look = l; }
-  spawn(p, yaw = 0) { const s = net.id === 'h' ? 0 : +net.id.slice(1); this.head.set(p.x + (s % 2) * 0.7 - 0.2, p.y + 1.1, p.z + (s > 1 ? 0.7 : 0)); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.rigYaw = yaw - (G.xr ? new THREE.Euler().setFromQuaternion(input.head.quat, 'YXZ').y : 0); this.lastLocal = null; this.hist.length = 0; this.kw.first = true; this.hands.forEach(h => { h.fresh = true; h.touch = h.was = false; }); this.safe = this.head.clone(); }
+  spawn(p, yaw = 0) { const s = net.id === 'h' ? 0 : +net.id.slice(1); this.head.set(p.x + (s % 2) * 0.7 - 0.2, p.y + 1.1, p.z + (s > 1 ? 0.7 : 0)); this.vel.set(0, 0, 0); this.yaw = yaw; this.pitch = 0; this.rigYaw = yaw - (G.xr ? new THREE.Euler().setFromQuaternion(input.head.quat, 'YXZ').y : 0); if (G.xr) this.headQ.setFromAxisAngle(YAXIS, this.rigYaw).multiply(input.head.quat); this.lastLocal = null; this.hist.length = 0; this.kw.first = true; this.hands.forEach(h => { h.fresh = true; h.touch = h.was = false; }); this.safe = this.head.clone(); }
   hideForPhoto() { return [this.vm, this.cam.root, this.ghost, this.pouch, ...this.hands.map(h => h.g.root), ...this.weapons.filter(Boolean).map(w => w.root), ...(G.uiObjs || [])]; }
   get cur() { return this.slot >= 1 && this.slot <= 3 ? this.weapons[this.slot - 1] : null; }
   get inHand() { return G.xr ? this.hands[1].item?.w || this.hands[0].item?.w || null : this.cur; }
@@ -127,11 +127,13 @@ export class Me {
   swapMat() { this.mat = this.mat === 'wood' ? 'metal' : 'wood'; audio.play('ui'); }
 
   // ================================================================ flat screen
+  /** Where a photo is taken from. In the headset that is wherever the camera is pointing. */
+  photoPose() { if (G.xr) return undefined; return { p: this.head.clone().add((this.eye ? v3(0, 0, -0.12) : v3(0.12, -0.08, -0.25)).applyQuaternion(this.headQ)), q: this.headQ.clone() }; }
   flatHands(dt) {
     const I = input; this.eye = this.slot === 0 && I.is('aim'); const w = this.cur; this.ads = !!w?.gun && I.is('aim') && !w.anim; const has = s => s === 0 || s === 4 || !!this.weapons[s - 1], pick = s => { if (has(s) && s !== this.slot) { this.slot = s; this.drawT = 0; audio.play('cloth'); this.ghost.visible = false; } };
     for (let s = 0; s < 5; s++) if (I.down('slot' + s)) pick(s);
     if (this.eye) { if (I.down('next')) this.cam.setZoom(this.cam.zoom + 0.4); if (I.down('prev')) this.cam.setZoom(this.cam.zoom - 0.4); } else for (const [a, d] of [['next', 1], ['prev', -1]]) if (I.down(a)) { let s = this.slot; do s = (s + d + 5) % 5; while (!has(s)); pick(s); }
-    if (this.slot === 0) { const P = this.eye ? { p: this.head.clone().addScaledVector(v3(0, 0, -1).applyQuaternion(this.headQ), 0.12), q: this.headQ.clone() } : { p: this.head.clone().add(v3(0.12, -0.08, -0.25).applyQuaternion(this.headQ)), q: this.headQ.clone() }; if (I.down('fire')) { this.cam.take(P); I.rumble(0.3, 0.5, 70); } if (I.down('reload')) { this.cam.flashOn = !this.cam.flashOn; audio.play('ui'); G.toast(this.cam.flashOn ? 'FLASH ON' : 'FLASH OFF. QUIETER, BUT PHOTOS NEED LIGHT'); } }
+    if (this.slot === 0) { if (I.down('fire')) { this.cam.take(this.photoPose()); I.rumble(0.3, 0.5, 70); } if (I.down('reload')) { this.cam.flashOn = !this.cam.flashOn; audio.play('ui'); G.toast(this.cam.flashOn ? 'FLASH ON' : 'FLASH OFF. QUIETER, BUT PHOTOS NEED LIGHT'); } }
     if (I.down('flash')) { if (this.cam.burst({ p: this.head.clone().add(v3(0.05, -0.05, -0.2).applyQuaternion(this.headQ)), q: this.headQ.clone() })) I.rumble(0.4, 0.4, 60); }
     if (w) {
       w.update(dt); if (w.gun) { if (I.down('reload') && !w.step(this.ammo) && !w.anim) audio.play('empty', null, 0.4); if (!w.anim && (w.def.auto ? I.is('fire') : I.down('fire'))) { const r = w.fire(); if (r === 'shot') this.shootFlat(w); else if (r === 'dry') { const n = w.next(this.ammo); G.toast(n ? n[0] + ': ' + I.glyph('reload') : 'NO AMMO'); } } }

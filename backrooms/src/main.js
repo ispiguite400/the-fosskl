@@ -15,16 +15,17 @@ import { PhotoCam, Research } from './photo.js';
 import { Me } from './player.js';
 import { Things } from './things.js';
 import { UI, HUD } from './ui.js';
+import { Guide } from './guide.js';
 
 const $ = id => document.getElementById(id), GRACE = 32;
-const opt = G.opt = { volume: 0.9, sens: 1, invert: false, fov: 78, hq: !/OculusBrowser|Android|iPhone|iPad/.test(navigator.userAgent), tape: true, arm: 1.15, smoothTurn: false, stick: false, ...store.get('opt', {}) };
+const opt = G.opt = { volume: 0.9, sens: 1, invert: false, fov: 78, hq: !/OculusBrowser|Android|iPhone|iPad/.test(navigator.userAgent), tape: true, arm: 1.15, smoothTurn: false, stick: false, guide: true, ...store.get('opt', {}) };
 G.look = { ...DEFAULT_LOOK, ...store.get('look', null) }; G.name = store.get('name', 'RECRUIT');
 
 // ---------------------------------------------------------------- renderer
 const canvas = $('view'), renderer = G.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.74; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.xr.enabled = true; renderer.xr.setReferenceSpaceType('local-floor'); renderer.info.autoReset = false;
 const scene = G.scene = new THREE.Scene(), rig = new THREE.Group(), camera = G.camera = new THREE.PerspectiveCamera(opt.fov, 1, 0.02, 90); rig.add(camera); scene.add(rig); scene.fog = new THREE.FogExp2(0, 0.03); scene.background = new THREE.Color(0);
-const post = new Post(), ui = new UI($('ui')), hud = new HUD($('hud')); scene.add(ui.panel, ui.laser, ui.dot, hud.wrist.m, hud.note.m); G.uiObjs = [ui.panel, ui.laser, ui.dot, hud.wrist.m, hud.note.m]; G.toast = (s, t) => hud.toast(s, t); input.attach(canvas);
+const post = new Post(), ui = new UI($('ui')), hud = new HUD($('hud')); scene.add(ui.panel, ui.laser, ui.dot, hud.wrist.m, hud.note.m); const guide = G.guide = new Guide(scene); scene.add(hud.list.m); G.uiObjs = [ui.panel, ui.laser, ui.dot, hud.wrist.m, hud.note.m, hud.list.m, ...guide.meshes]; guide.onPic = () => { ui.dirty = true; }; G.toast = (s, t) => hud.toast(s, t); input.attach(canvas);
 /** Full-view colour: flash blindness, hits and fades, in either mode. */
 const veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, toneMapped: false, uniforms: { c: { value: new THREE.Vector4(0, 0, 0, 1) }, e: { value: 0 } }, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 v; uniform vec4 c; uniform float e; void main(){ float r=smoothstep(.15,.75,length(v-.5)); gl_FragColor=vec4(c.rgb,c.a*mix(1.,r,e)); }' })); veil.frustumCulled = false; veil.renderOrder = 700; scene.add(veil); G.uiObjs.push(veil);
 const lamp2 = new THREE.SpotLight(0xfff0d2, 0, 26, 0.5, 0.7, 1.3); scene.add(lamp2, lamp2.target);
@@ -63,18 +64,19 @@ function castMonsters(i) {
 }
 function startMsg(i, keep) { return { i, seed: Math.floor(Math.random() * 1e6), keep: keep ? 1 : 0 }; }
 function begin(d, late) {
-  over = false; const L = buildLevel(d.i, d.seed); G.research.reset(late?.found); me.reset(!!d.keep); if (!d.keep && d.i > 0) { me.cam.film = 7; } G.calmUntil = G.t + GRACE; exitT = -1; blackT = L.def.blackout ? L.def.blackout * rand(0.5, 0.9) : 0; for (const p of L.pickups) things.pick.add(p); if (late) { for (const id of late.taken) things.pick.take(id); for (const p of late.drops) things.pick.add({ id: p.id, type: 'weapon', pos: v3(p.x, 0, p.z), y: p.y, yaw: p.r }, p.st); for (const b of late.blocks) L.addBlock(b[0], b[1], b[2], b[3], b[4]); if (late.open) things.exit.unlock(true); if (late.black) setPower({ off: 1 }); }
-  G.taken = new Set(late?.taken || []); G.drops = 10000; for (const p of G.players.values()) { p.down = false; if (p.to) p.to = null; if (p.av) p.av.root.visible = false; } G.playing = true; ui.close(); me.spawn(L.spawn, openYaw(L.spawn)); fade = 1; fadeTo = 0; hud.title('LEVEL ' + L.def.no, L.def.sub, 5.5); tips(d.i); stage = null; canvas.focus?.();
+  over = false; const L = buildLevel(d.i, d.seed); G.research.reset(late?.found); guide.begin(L); me.reset(!!d.keep); if (!d.keep && d.i > 0) { me.cam.film = 7; } G.calmUntil = G.t + GRACE; exitT = -1; blackT = L.def.blackout ? L.def.blackout * rand(0.5, 0.9) : 0; for (const p of L.pickups) things.pick.add(p); if (late) { for (const id of late.taken) things.pick.take(id); for (const p of late.drops) things.pick.add({ id: p.id, type: 'weapon', pos: v3(p.x, 0, p.z), y: p.y, yaw: p.r }, p.st); for (const b of late.blocks) L.addBlock(b[0], b[1], b[2], b[3], b[4]); if (late.open) things.exit.unlock(true); if (late.black) setPower({ off: 1 }); }
+  G.taken = new Set(late?.taken || []); G.drops = 10000; for (const p of G.players.values()) { p.down = false; if (p.to) p.to = null; if (p.av) p.av.root.visible = false; } G.playing = true; ui.close(); me.spawn(L.spawn, openYaw(L.spawn)); fade = 1; fadeTo = 0; stage = null; hud.title('LEVEL ' + L.def.no, L.def.sub, 5.5); canvas.focus?.();
 }
 function addMonsters(list) { for (const [id, t, x, z, look, st, dis] of list) { const m = new Monster(id, t, v3(x, G.level.floorY[G.level.tileAt(x, z)], z), look); G.monsters.set(id, m); if (st) { if (!dis && m.disguised) m.unmask(); m.setState(STATES[st], true); } } }
 /** Everything a late arrival needs to stand in the same room. */
 function snapshot() { const L = G.level; return { i: L.index, seed: L.seed, keep: 0, late: { found: [...G.research.level], taken: [...G.taken], drops: [...G.pickups.values()].filter(p => p.id >= 10000).map(p => ({ id: p.id, st: p.st, x: r2(p.at.x), y: r2(p.obj.position.y), z: r2(p.at.z), r: p.yaw })), blocks: [...L.blocks.values()].map(b => [b.x, b.y, b.z, b.mat, b.hp]), open: things.exit.open, black: G.blackout }, mons: [...G.monsters.values()].map(m => [m.id, m.type, r2(m.pos.x), r2(m.pos.z), m.look, STATES.indexOf(m.state), m.disguised ? 1 : 0]) }; }
-function hostStart(i, keep) { const m = startMsg(i, keep); begin(m); const mons = castMonsters(i); addMonsters(mons); net.cast('start', { ...m, mons }); }
-function tips(i) { clearTimeout(tips.h); if (i || store.get('tipped', 0) > 1) return; store.set('tipped', store.get('tipped', 0) + 1); const g = a => input.glyph(a, G.xr), list = () => G.xr ? ['PUT YOUR HANDS ON THE FLOOR AND PUSH TO MOVE', 'PUSH HARD WITH BOTH HANDS TO LEAP', 'YOUR CAMERA HANGS ON YOUR CHEST. GRIP IT', 'PHOTOGRAPH WHAT SHOULD NOT BE HERE. THEN THE DOOR OPENS', 'BE GENTLE WITH THE FLOOR. SOME OF THEM LISTEN'] : [g('aim') + ' RAISES THE CAMERA. ' + g('fire') + ' TAKES THE PICTURE', 'PHOTOGRAPH WHAT SHOULD NOT BE HERE. THEN THE DOOR OPENS', g('flash') + ' FIRES THE FLASH ON ITS OWN', g('crouch') + ' STAYS LOW AND QUIET. SOME OF THEM LISTEN']; let k = 0; const go = () => { if (!G.playing) return; const l = list(); if (k < l.length) { G.toast(l[k++], 6); tips.h = setTimeout(go, 7500); } }; tips.h = setTimeout(go, 6500); }
+function hostStart(i, keep, again) { const m = startMsg(i, keep); begin(m); const mons = castMonsters(i); addMonsters(mons); net.cast('start', { ...m, mons, again }); }
+/** Start a level and show what there is to photograph on it. */
+function play(i, keep) { hostStart(i, keep); ui.open('brief'); }
 
 // ---------------------------------------------------------------- menu backdrop
 function backdrop() {
-  G.playing = false; over = false; rekey(); buildLevel(0, 4); me.reset(); const L = G.level; me.spawn(L.spawn, openYaw(L.spawn)); me.head.y = 1.25; const f = v3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw)), d = Math.min(15, L.ray(v3(me.head.x, 1, me.head.z), f, 30).t - 0.8), m = new Monster(0, 'longman', v3(me.head.x, 0, me.head.z).addScaledVector(f, d), null); m.yaw = me.yaw; m.setState('watch', true); G.monsters.set(0, m); m.base = d; fade = 1; fadeTo = 0; G.calmUntil = 1e9; stage = { m, t: 0, f, d, o: me.head.clone() }; me.rec.light = false; me.cam.root.visible = false; me.vm.visible = false; hud.toasts.length = 0; hud.card = null; clearTimeout(tips.h);
+  G.playing = false; over = false; rekey(); buildLevel(0, 4); me.reset(); const L = G.level; me.spawn(L.spawn, openYaw(L.spawn)); me.head.y = 1.25; const f = v3(-Math.sin(me.yaw), 0, -Math.cos(me.yaw)), d = Math.min(15, L.ray(v3(me.head.x, 1, me.head.z), f, 30).t - 0.8), m = new Monster(0, 'longman', v3(me.head.x, 0, me.head.z).addScaledVector(f, d), null); m.yaw = me.yaw; m.setState('watch', true); G.monsters.set(0, m); m.base = d; fade = 1; fadeTo = 0; G.calmUntil = 1e9; stage = { m, t: 0, f, d, o: me.head.clone() }; me.rec.light = false; me.cam.root.visible = false; me.vm.visible = false; hud.toasts.length = 0; hud.card = null;
 }
 let preview = null;
 ui.onOpen = name => {
@@ -90,7 +92,7 @@ function updatePreview(dt) {
 // ---------------------------------------------------------------- messages: everyone
 const H = (t, f) => net.on(t, f);
 H('welcome', d => { rekey(); for (const p of d.players) addPlayer(p.id, p.name, p.look); if (d.game) startClient(d.game); else ui.open('lobby'); });
-function startClient(d) { begin(d, d.late); addMonsters(d.mons); }
+function startClient(d) { begin(d, d.late); addMonsters(d.mons); if (!d.again) ui.open('brief'); }
 H('start', d => { if (net.isHost) return; startClient(d); });
 H('joined', d => { addPlayer(d.id, d.name, d.look); G.toast(d.name + ' CLOCKED IN'); audio.play('note'); ui.dirty = true; });
 H('gone', d => { const p = G.players.get(d.id); if (p) G.toast(p.name + ' IS GONE'); dropPlayer(d.id); ui.dirty = true; });
@@ -103,7 +105,7 @@ H('block', d => { G.level.addBlock(d.x, d.y, d.z, d.m); audio.play('build_' + d.
 H('refund', d => { me[d.m]++; audio.play('uibad'); });
 H('unblock', d => { const b = G.level.removeBlock(d.x, d.y, d.z); if (!b) return; audio.play('build_' + b.mat, v3(d.x + 0.5, d.y + 0.5, d.z + 0.5), 0.6); if (d.by === net.id) me[b.mat]++; });
 H('bang', d => { const L = G.level, b = L?.blocks.get(L.key(d.x, d.y, d.z)); if (!b) return; b.hp -= d.d; const p = v3(d.x + 0.5, d.y + 0.5, d.z + 0.5); fx.spark(p, 10, b.mat === 'metal' ? [1, 0.8, 0.4] : [0.5, 0.35, 0.2], 2.4); if (b.hp <= 0) { L.removeBlock(d.x, d.y, d.z); audio.play('break_' + b.mat, p); fx.spark(p, 26, b.mat === 'metal' ? [0.7, 0.7, 0.7] : [0.5, 0.35, 0.2], 3); } else { audio.play('hit_' + b.mat, p); L.drawBlocks(); } });
-H('found', d => { const n = G.research.add(d.keys); n.forEach((s, i) => setTimeout(() => G.toast('NEW FINDING. ' + s, 4.5), i * 500)); if (n.length) audio.play('note'); if (G.research.points >= LEVELS[G.level.index].quota && !things.exit.open) { things.exit.unlock(); setTimeout(() => G.toast('SOMEWHERE A DOOR HAS OPENED. FIND IT.', 7), 1600); } });
+H('found', d => { const n = G.research.add(d.keys); n.forEach((s, i) => setTimeout(() => G.toast('GOT IT!  ' + s, 4.5), i * 500)); if (n.length) audio.play('note'); if (G.research.points >= guide.quota && !things.exit.open) { things.exit.unlock(); setTimeout(() => G.toast('ENOUGH PHOTOS! THE EXIT DOOR IS OPEN. FOLLOW THE GREEN MARKER.', 8), 1600); } });
 H('hurt', d => { if (me.hurt(d.d)) { G.killer = d.by; me.down = me.rec.down = true; me.bleed = 40; net.ask('down', { by: d.by }); } hurtV = 1; });
 H('isdown', d => { const p = G.players.get(d.id); if (!p) return; p.down = true; if (p !== me.rec) G.toast(p.name + ' IS DOWN', 5); });
 H('revived', d => { const p = G.players.get(d.id); if (!p) return; p.down = false; if (p === me.rec) { me.down = false; me.hp = d.lost ? 60 : 45; me.invuln = 3; if (d.lost) { for (const h of me.hands) if (h.item) me.stow(h, true); me.weapons.forEach((w, i) => { if (w) { w.root.removeFromParent(); me.dropW(w, me.head); me.weapons[i] = null; } }); me.slot = 0; me.spawn(G.level.spawn, openYaw(G.level.spawn)); fade = 1; G.toast('YOU WAKE UP WHERE YOU STARTED. YOUR WEAPONS ARE WHERE YOU FELL.', 6); audio.play('noclip'); } } else G.toast(p.name + ' IS BACK UP'); });
@@ -140,11 +142,11 @@ function checkWipe() { if (!G.playing || over) return; if ([...G.players.values(
 // ---------------------------------------------------------------- menu actions
 const A = ui.actions = {
   vrOK: false,
-  start: i => { audio.start(); hostStart(i, false); },
+  start: i => { audio.start(); play(i, false); },
   host: async () => { audio.start(); ui.open('connecting'); try { await net.openHost(); rekey(); ui.open('lobby'); } catch (e) { ui.open('title', { msg: e.message }); } },
   join: async code => { audio.start(); ui.open('connecting', { code }); try { await net.join(code, { name: G.name, look: G.look }); } catch (e) { ui.open('title', { msg: e.message }); } },
   leave: () => { net.reset(); backdrop(); ui.open('title'); },
-  restart: () => { if (net.isHost) hostStart(G.level.index, false); },
+  restart: () => { if (net.isHost) hostStart(G.level.index, false, true); },
   look: () => { store.set('look', G.look); me.setLook(G.look); preview?.setLook(G.look); net.ask('setlook', { look: G.look, name: G.name }); }, setName: n => { G.name = n; me.rec.name = me.name = n; store.set('name', n); net.ask('setlook', { look: G.look, name: n }); },
   opt: k => { store.set('opt', opt); audio.setVolume(opt.volume); input.sens = opt.sens; input.invert = opt.invert; if (k === 'hq') applyQuality(); if (k === 'fov') { camera.fov = opt.fov; camera.updateProjectionMatrix(); } },
   enterVR: async () => { let s = null; try { audio.start(); s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'layers'] }); await renderer.xr.setSession(s); } catch (e) { console.error(e); s?.end().catch(() => {}); ui.msg = 'THE HEADSET SAID NO: ' + e.message; ui.dirty = true; } }, leaveVR: () => renderer.xr.getSession()?.end(),
@@ -176,18 +178,18 @@ function frame(now, xf) {
     if (!G.menuOpen && G.xr === false && input.device === 'key' && document.pointerLockElement !== canvas && frame.locked) ui.open('pause'); frame.locked = document.pointerLockElement === canvas;
     if (pausedSolo) { if (G.xr) { me.moveXRonly(); } }
     else { me.update(dt); if (net.isHost && !over) hostThink(dt); for (const m of G.monsters.values()) m.update(dt); if (me.down && !over && net.mode !== 'solo') { me.bleed -= dt; if (me.bleed <= 0) { me.bleed = 99; net.ask('bledout', {}); } } hole(); }
-    for (const p of G.players.values()) if (p !== me.rec) updateOther(p, dt); if (exitT >= 0) { exitT -= dt; G.hint = ['', exitT > 1 ? 'LEAVING IN ' + Math.ceil(exitT) : '']; if (exitT < 1.1) fadeTo = 1; if (exitT <= 0) { exitT = 1e9; if (net.isHost) nextLevel(); } } else if (!things.exit.open && Math.hypot(me.head.x - things.exit.pos.x, me.head.z - things.exit.pos.z) < 1.6) G.hint = ['', 'LOCKED. IT WANTS ' + (LEVELS[G.level.index].quota - G.research.points) + ' MORE EVIDENCE'];
+    for (const p of G.players.values()) if (p !== me.rec) updateOther(p, dt); if (exitT >= 0) { exitT -= dt; G.hint = ['', exitT > 1 ? 'LEAVING IN ' + Math.ceil(exitT) : '']; if (exitT < 1.1) fadeTo = 1; if (exitT <= 0) { exitT = 1e9; if (net.isHost) nextLevel(); } } else if (!things.exit.open && Math.hypot(me.head.x - things.exit.pos.x, me.head.z - things.exit.pos.z) < 1.6) G.hint = ['', 'LOCKED. YOU NEED ' + (guide.quota - G.research.points) + ' MORE PHOTO POINTS'];
     if (net.mode !== 'solo') { sendT -= dt; if (sendT <= 0) { sendT = 1 / 18; net.cast('p', me.pose()); } if (net.isHost && (monT -= dt) <= 0) { monT = 1 / 12; net.cast('m', [...G.monsters.values()].map(m => m.pack())); } }
     if (audio.ctx?.state === 'suspended' && (soundHint -= dt) < 0) { soundHint = 12; G.toast('CLICK THE WINDOW ONCE TO TURN THE SOUND ON', 5); }
   } else if (stage) backstage(dt);
-  if (!pausedSolo) { flicker(dt); fx.update(dt); things?.update(dt); } updatePreview(dt); if (self_) ownBody(dt); if (G.xr) hud.placeVR(dt);
+  if (!pausedSolo) { flicker(dt); fx.update(dt); things?.update(dt); } updatePreview(dt); if (self_) ownBody(dt); if (G.xr) hud.placeVR(dt); guide.update(dt);
   const [f, h] = active && !over ? fearOf() : [0, 0]; G.fear = damp(G.fear, f, 4, dt); G.hunt = damp(G.hunt || 0, h, h > (G.hunt || 0) ? 6 : 0.6, dt); audio.listener(me.head, me.headQ); audio.update(dt, { id: G.level.def.id, fear: G.fear, hunt: G.hunt, light: G.level.brightness(me.head.x, me.head.z) * 1.2, hp: active ? me.hp / 100 : 1, menu: !active });
   let nl = null, nd = 24; for (const p of G.players.values()) if (p !== me.rec && p.light && !p.down && p.to) { const d = p.head.distanceTo(me.head); if (d < nd) { nd = d; nl = p; } } lamp2.intensity = nl ? 12 : 0; if (nl) { const q = v3(0, 0, -1).applyQuaternion(nl.headQ); lamp2.position.copy(nl.head).addScaledVector(q, 0.12); lamp2.target.position.copy(nl.head).addScaledVector(q, 6); }
   finish(dt);
 }
 /** The soft spot on some levels: a shortcut to somewhere worse. */
 function hole() { const a = G.level.anomalies.find(q => q.kind === 'hole'); if (!a || me.down || !me.grounded && me.head.y > 1.1) return; if (Math.hypot(me.head.x - a.pos.x, me.head.z - a.pos.z) < 0.5) { const p = G.level.randomSpot(me.head, 14, 60); me.spawn(p, openYaw(p)); me.hp = Math.max(5, me.hp - 15); hurtV = 0.7; fade = 1; audio.play('noclip'); G.toast('YOU NO-CLIPPED. THIS IS SOMEWHERE ELSE.', 4); } }
-function nextLevel() { const i = G.level.index + 1; if (i >= LEVELS.length) { net.all('ending', {}); return; } store.set('unlocked', Math.max(store.get('unlocked', 0), i)); hostStart(i, true); }
+function nextLevel() { const i = G.level.index + 1; if (i >= LEVELS.length) { net.all('ending', {}); return; } store.set('unlocked', Math.max(store.get('unlocked', 0), i)); play(i, true); }
 function backstage(dt) {
   const s = stage; s.t += dt; if (G.xr) { me.lampOn = false; me.moveXRonly(); } else { me.headQ.setFromEuler(new THREE.Euler(Math.sin(G.t * 0.31) * 0.015 - 0.02, me.yaw + 0.22 + Math.sin(G.t * 0.17) * 0.05, Math.sin(G.t * 0.23) * 0.01, 'YXZ')); if (ui.screen === 'suit' || ui.screen === 'name') me.headQ.setFromEuler(new THREE.Euler(-0.06, me.yaw, 0, 'YXZ')); rig.position.copy(me.head); camera.position.set(0, 0, 0); camera.quaternion.copy(me.headQ); if (camera.fov !== 62) { camera.fov = 62; camera.updateProjectionMatrix(); } } me.lamp.intensity = 0;
   // every so often the lights drop, and he is nearer
@@ -207,7 +209,7 @@ function finish(dt) {
 // ---------------------------------------------------------------- start
 (async () => {
   ui.open('load', { k: 0 }); ui.draw();
-  try { await Promise.all([document.fonts.load('40px VT323'), document.fonts.load('40px "Special Elite"')]); await loadAll(renderer, k => { ui.args.k = k; ui.draw(); }); }
+  try { await Promise.all([document.fonts.load('40px VT323'), document.fonts.load('40px "Special Elite"')]); await loadAll(renderer, k => { ui.args.k = k; ui.draw(); }); guide.portraits(renderer); }
   catch (e) { ui.args.text = 'COULD NOT LOAD THE GAME FILES. IT HAS TO BE OPENED FROM A WEB ADDRESS, NOT AS A FILE.'; ui.draw(); console.error(e); return; }
   fx.init(scene); const cam = new PhotoCam(scene); me = G.me = new Me(scene, camera, rig, cam); me.name = G.name; me.setLook(G.look); self_ = new Avatar(G.look, null); self_.root.visible = false; scene.add(self_.root); const sl = me.setLook.bind(me); me.setLook = l => { sl(l); self_.setLook(l); }; A.opt(); if (navigator.xr) A.vrOK = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
   applyQuality(); backdrop(); ui.open('title');

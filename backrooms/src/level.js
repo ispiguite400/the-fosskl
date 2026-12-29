@@ -241,7 +241,7 @@ export class Level {
     // weapons are rare, and never close to the way in
     for (let i = 0; i < d.melee; i++) add('weapon', 18, { weapon: rng.pick(MELEE) });
     if (rng.chance(d.gun)) add('weapon', 24, { weapon: rng.pick(GUNS) });
-    for (const [kind, title, text] of ANOMALIES[d.id]) {
+    for (const [kind, title, text, label, hint] of ANOMALIES[d.id]) {
       // against a wall if it hangs on one
       let p = spot(10), face = 0;
       const wantsWall = kind === 'writing' || kind === 'eyes' || kind === 'valve';
@@ -250,7 +250,7 @@ export class Level {
         if (w >= 0) { face = w; break; } p = spot(10);
       }
       const [dx, dz] = DIR4[face];
-      this.anomalies.push({ id: d.id + ':' + kind, kind, title, text, pos: p, wall: wantsWall, dx, dz, yaw: wantsWall ? Math.atan2(-dx, -dz) : rng.range(0, 6.28) });
+      this.anomalies.push({ id: d.id + ':' + kind, kind, title, text, label, hint, pos: p, wall: wantsWall, dx, dz, yaw: wantsWall ? Math.atan2(-dx, -dz) : rng.range(0, 6.28) });
     }
     // where monsters may start: far from the way in
     this.monsterSpots = []; for (let i = 0; i < 14; i++) { const p = spot(Math.round(N * 0.42)); used.delete(this.tileAt(p.x, p.z)); this.monsterSpots.push(p); }
@@ -492,6 +492,8 @@ export class Level {
     }
     return { t: best, hit: kind !== null, n, kind, ref };
   }
+  /** Can this thing be seen from here? Its own solid shape does not count as being in the way. */
+  seesThing(from, a) { const f = a.focus || a.pos, d = v3().subVectors(f, from), l = d.length(); if (l < 0.05) return true; const r = this.ray(from, d.divideScalar(l), l), b = r.ref; return r.t >= l - 0.06 || (r.kind === 'anom' && !!b && f.x > b.x0 - 0.05 && f.x < b.x1 + 0.05 && f.z > b.z0 - 0.05 && f.z < b.z1 + 0.05); }
   sees(a, b) { const d = v3().subVectors(b, a), L = d.length(); if (L < 0.05) return true; d.divideScalar(L); return this.ray(a, d, L).t >= L - 0.06; }
 
   // ---------------------------------------------------------------- path-finding

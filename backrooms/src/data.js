@@ -23,62 +23,83 @@ export const LEVELS = [
     monsters: { longman: 1, crawler: 2, still: 1, hollow: 1, grin: 1 }, quota: 10, film: 12, wood: 9, metal: 9, almond: 5, ammo: 5, melee: 2, gun: 1, blackout: 0 },
 ];
 
-/** Dossiers. Each creature has three observations; a photo earns the ones it can prove. */
+/** Dossiers. Each creature has three observations; a photo earns the ones it can prove. `spot` is the clue on the photo list. */
+export const POINTS = { thing: 2, monster: [1, 2, 3] };
 export const MONSTERS = {
-  longman: { name: 'THE LONG MAN', hp: 320, height: 2.75, r: 0.32, walk: 1.05, run: 4.35, dmg: 34, reach: 1.9,
+  longman: { name: 'THE LONG MAN', spot: 'Tall, thin and black. Stands still at the far end of a room.', hp: 320, height: 2.75, r: 0.32, walk: 1.05, run: 4.35, dmg: 34, reach: 1.9,
     notes: [
       ['SIGHTING', 'Roughly 2.8 metres. It was already looking at us when we found it. It keeps to the far end of rooms, and it does not mind being seen at first.'],
       ['CLOSE STUDY', 'The jaw is not broken. It is open. It can count how long you stare; about two seconds is too many. Look away and back up slowly.'],
       ['IN PURSUIT', 'Once it runs it does not stop for corners. A camera flash in its face inside a few metres sends it reeling. From further away the flash only tells it where you are.'] ] },
-  crawler: { name: 'THE CRAWLER', hp: 130, height: 1.0, r: 0.42, walk: 1.5, run: 5.1, dmg: 20, reach: 1.45,
+  crawler: { name: 'THE CRAWLER', spot: 'Pale, on all fours. It is blind but it hears you.', hp: 130, height: 1.0, r: 0.42, walk: 1.5, run: 5.1, dmg: 20, reach: 1.45,
     notes: [
       ['SIGHTING', 'Moves on hands and feet with the belly up off the floor. There are no eyes. It never had them.'],
       ['CLOSE STUDY', 'Three rings of teeth. It turns towards sound. Stop moving completely and it can pass close enough to smell.'],
       ['FEEDING RUN', 'The shutter click is enough to call it. The flash does nothing at all. Throw noise somewhere you are not, or put a wall between you.'] ] },
-  still: { name: 'THE STILL', hp: 260, height: 1.8, r: 0.3, walk: 5.6, run: 5.6, dmg: 45, reach: 1.25,
+  still: { name: 'THE STILL', spot: 'A shop dummy. It moves when nobody is looking.', hp: 260, height: 1.8, r: 0.3, walk: 5.6, run: 5.6, dmg: 45, reach: 1.25,
     notes: [
       ['SIGHTING', 'A shop mannequin, plaster, one eye. We photographed it by the lift. There is no lift.'],
       ['CLOSE STUDY', 'It is in a different pose in every photograph. Nobody has ever seen it change. It only moves while no one is looking.'],
       ['CAUGHT REACHING', 'The flash blinds you too. For most of a second, nobody is watching it. It knows that.'] ] },
-  grin: { name: 'THE GRIN', hp: 9999, height: 1.9, r: 0.35, walk: 1.5, run: 3.6, dmg: 30, reach: 1.5,
+  grin: { name: 'THE GRIN', spot: 'A smile in the dark, and nothing else.', hp: 9999, height: 1.9, r: 0.35, walk: 1.5, run: 3.6, dmg: 30, reach: 1.5,
     notes: [
       ['SIGHTING', 'You see the teeth first. If the lights go out and there is a smile at the end of the corridor, it has already seen your torch.'],
       ['CLOSE STUDY', 'There is no head behind the face. Bullets go through. It drifts around lit ground as if light were a wall.'],
       ['LUNGING', 'Flash it. The flash is the only thing it is afraid of, and it will stay gone for half a minute.'] ] },
-  hollow: { name: 'THE HOLLOW', hp: 230, height: 1.85, r: 0.34, walk: 1.35, run: 4.75, dmg: 38, reach: 1.6,
+  hollow: { name: 'THE HOLLOW', spot: 'Dressed like one of you. It is not one of you.', hp: 230, height: 1.85, r: 0.34, walk: 1.35, run: 4.75, dmg: 38, reach: 1.6,
     notes: [
       ['SIGHTING', 'One of us was standing at the end of the hall. We did a head count. We were all here.'],
       ['CLOSE STUDY', 'It copies your suit, your helmet, your pack, even the way we walk on our hands. It cannot copy a name, and it never answers. In a photograph the disguise does not hold.'],
       ['OPENED', 'The hood is the mouth. Then the legs come out. We do not have legs. Being photographed makes it drop the act, so have a way out before you press the shutter.'] ] },
 };
 
-/** Things that should not be there. Photograph them for safe research points. */
+/** Things that should not be there: id, journal title, journal text, then the plain name and clue shown on the photo list. */
 export const ANOMALIES = {
   lobby: [
-    ['chairs', 'STACKED CHAIRS', 'Eleven office chairs, stacked to the ceiling and slightly beyond it. The top one is still warm.'],
-    ['writing', 'TALLY WALL', 'Somebody counted 4,112 days here. The handwriting changes three times.'],
-    ['phone', 'RINGING PHONE', 'A telephone with no cable. It rings when nobody is in the room. We answered once. It was us, asking for help.'],
-    ['hole', 'THE SOFT SPOT', 'A patch of floor that is not floor. Things dropped into it land, eventually. This is how people arrive.'] ],
+    ['chairs', 'STACKED CHAIRS', 'Eleven office chairs, stacked to the ceiling and slightly beyond it. The top one is still warm.',
+      'TOWER OF CHAIRS', 'Office chairs stacked up to the ceiling.'],
+    ['writing', 'TALLY WALL', 'Somebody counted 4,112 days here. The handwriting changes three times.',
+      'MARKS ON THE WALL', 'Somebody counted the days on the wallpaper.'],
+    ['phone', 'RINGING PHONE', 'A telephone with no cable. It rings when nobody is in the room. We answered once. It was us, asking for help.',
+      'RED PHONE', 'On a small table. It rings, so listen for it.'],
+    ['hole', 'THE SOFT SPOT', 'A patch of floor that is not floor. Things dropped into it land, eventually. This is how people arrive.',
+      'BLACK HOLE', 'A hole in the carpet. Do not step in it.'] ],
   garage: [
-    ['camp', 'ABANDONED CAMP', 'Two bedrolls, one used. Rations for a week, unopened. Both name tags are missing.'],
-    ['door', 'DOOR IN THE FLOOR', 'A front door set flat in the concrete. It has a letterbox. Something pushes letters out of it.'],
-    ['writing', 'WARNING PAINT', '"IF IT SMILES TURN THE TORCH OFF." The paint runs upwards.'],
-    ['tv', 'LIVE BROADCAST', 'A television showing this room from the corner of the ceiling. We are not in the picture.'] ],
+    ['camp', 'ABANDONED CAMP', 'Two bedrolls, one used. Rations for a week, unopened. Both name tags are missing.',
+      'SLEEPING BAGS', 'Two of them, with a small lamp.'],
+    ['door', 'DOOR IN THE FLOOR', 'A front door set flat in the concrete. It has a letterbox. Something pushes letters out of it.',
+      'DOOR IN THE FLOOR', 'A green front door, lying flat.'],
+    ['writing', 'WARNING PAINT', '"IF IT SMILES TURN THE TORCH OFF." The paint runs upwards.',
+      'RED WRITING', 'A warning painted on a wall.'],
+    ['tv', 'LIVE BROADCAST', 'A television showing this room from the corner of the ceiling. We are not in the picture.',
+      'OLD TV', 'It is switched on. Look for the glow.'] ],
   pipes: [
-    ['valve', 'BLEEDING VALVE', 'Pressure gauge reads a human pulse: 58 beats a minute. It speeds up when you touch it.'],
-    ['eyes', 'EYES BEHIND THE GRATE', 'A row of reflections behind the wall. They blink in order, left to right.'],
-    ['writing', 'SCRATCHED MAP', 'A map of this level scratched into the brick with fingernails. It includes rooms we have not built yet.'],
-    ['camp', 'NEST', 'Suits. Eight of them, folded neatly, all the same name on the chest.'] ],
+    ['valve', 'BLEEDING VALVE', 'Pressure gauge reads a human pulse: 58 beats a minute. It speeds up when you touch it.',
+      'RED WHEEL', 'A valve on a pipe, next to a dial.'],
+    ['eyes', 'EYES BEHIND THE GRATE', 'A row of reflections behind the wall. They blink in order, left to right.',
+      'EYES IN THE WALL', 'They blink behind a grate.'],
+    ['writing', 'SCRATCHED MAP', 'A map of this level scratched into the brick with fingernails. It includes rooms we have not built yet.',
+      'SCRATCHED MAP', 'A maze scratched into the bricks.'],
+    ['camp', 'NEST', 'Suits. Eight of them, folded neatly, all the same name on the chest.',
+      'FOLDED SUITS', 'A pile of yellow suits and a small lamp.'] ],
   pools: [
-    ['chairs', 'DECKCHAIRS FOR NO ONE', 'Set out facing a blank wall. Wet footprints lead to them. None lead away.'],
-    ['tv', 'UNDERWATER TELEVISION', 'Still running. Still dry inside. A swimming lesson, the same length, over and over.'],
-    ['hole', 'THE DEEP END', 'A black circle in the tile. The sounding line ran out at four hundred metres.'],
-    ['phone', 'POOLSIDE PHONE', 'It only repeats: "please shower before entering."'] ],
+    ['chairs', 'DECKCHAIRS FOR NO ONE', 'Set out facing a blank wall. Wet footprints lead to them. None lead away.',
+      'DECKCHAIRS', 'Three in a row, facing nothing.'],
+    ['tv', 'UNDERWATER TELEVISION', 'Still running. Still dry inside. A swimming lesson, the same length, over and over.',
+      'OLD TV', 'It is switched on. Look for the glow.'],
+    ['hole', 'THE DEEP END', 'A black circle in the tile. The sounding line ran out at four hundred metres.',
+      'BLACK HOLE', 'A hole in the tiles. Do not step in it.'],
+    ['phone', 'POOLSIDE PHONE', 'It only repeats: "please shower before entering."',
+      'RED PHONE', 'On a small table. It rings, so listen for it.'] ],
   office: [
-    ['tv', 'YOUR DESKTOP', 'The monitor is logged in as you. The last email was sent tomorrow.'],
-    ['writing', 'THE ROTA', 'A shift rota with every name you have used on it. You are on nights. You are always on nights.'],
-    ['phone', 'EXTENSION 0', 'The internal line to Level 0. Listen for the hum.'],
-    ['eyes', 'THE MEETING', 'They are all still sitting there in the dark. The minutes say you were late.'] ],
+    ['tv', 'YOUR DESKTOP', 'The monitor is logged in as you. The last email was sent tomorrow.',
+      'GLOWING COMPUTER', 'On a desk by itself, showing a room.'],
+    ['writing', 'THE ROTA', 'A shift rota with every name you have used on it. You are on nights. You are always on nights.',
+      'STAFF ROTA', 'A sheet of paper on the wall, with your name on it.'],
+    ['phone', 'EXTENSION 0', 'The internal line to Level 0. Listen for the hum.',
+      'RED PHONE', 'On a small table. It rings, so listen for it.'],
+    ['eyes', 'THE MEETING', 'They are all still sitting there in the dark. The minutes say you were late.',
+      'EYES IN THE WALL', 'They blink behind a grate.'] ],
 };
 
 export const WEAPONS = {
