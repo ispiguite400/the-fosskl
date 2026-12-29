@@ -209,5 +209,14 @@ function finish(dt) {
   try { await Promise.all([document.fonts.load('40px VT323'), document.fonts.load('40px "Special Elite"')]); await loadAll(renderer, k => { ui.args.k = k; ui.draw(); }); }
   catch (e) { ui.args.text = 'COULD NOT LOAD THE GAME FILES. IT HAS TO BE OPENED FROM A WEB ADDRESS, NOT AS A FILE.'; ui.draw(); console.error(e); return; }
   fx.init(scene); const cam = new PhotoCam(scene); me = G.me = new Me(scene, camera, rig, cam); me.name = G.name; me.setLook(G.look); self_ = new Avatar(G.look, null); self_.root.visible = false; scene.add(self_.root); const sl = me.setLook.bind(me); me.setLook = l => { sl(l); self_.setLook(l); }; A.opt(); if (navigator.xr) A.vrOK = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
-  applyQuality(); backdrop(); ui.open('title'); renderer.setAnimationLoop(frame); const room = new URLSearchParams(location.search).get('room'); if (room) ui.open('join', { text: room.slice(0, 4).toUpperCase() }); if (room?.length === 4) A.join(room.toUpperCase()); window.__game = { G, net, input, ui, hud, me, audio, get things() { return things; }, renderer, hostStart, frame, THREE };
+  applyQuality(); backdrop(); ui.open('title'); // A bug in one frame must not blank the headset: show the message and keep drawing the last good scene.
+let lastErr = '';
+renderer.setAnimationLoop((now, xf) => {
+  try { frame(now, xf); }
+  catch (e) {
+    console.error(e);
+    if (e.message !== lastErr) { lastErr = e.message; G.toast('GAME ERROR: ' + String(e.message).slice(0, 90), 12); }
+    try { renderer.setRenderTarget(null); renderer.render(scene, camera); } catch { /* nothing more to draw */ }
+  }
+}); const room = new URLSearchParams(location.search).get('room'); if (room) ui.open('join', { text: room.slice(0, 4).toUpperCase() }); if (room?.length === 4) A.join(room.toUpperCase()); window.__game = { G, net, input, ui, hud, me, audio, get things() { return things; }, renderer, hostStart, frame, THREE };
 })();
