@@ -192,7 +192,7 @@ export class Me {
     if (h.grab) { const g = h.grab; h.grab = null; if (g.k === 'slide') { g.w.hold = null; if (g.w.st.back) g.w.forward(); } return; } const it = h.item; if (!it) return; if (it.k === 'cam') { h.item = null; audio.play('cloth'); return; } if (it.k !== 'w') { this.ammo[it.ammo] += it.n; it.m.root.removeFromParent(); h.item = null; return; } this.stow(h, false);
   }
   /** Back in a holster if the hand is near one (or anywhere free when forced), otherwise on the floor. */
-  stow(h, force) { const it = h.item; if (!it) return; h.item = null; const o = this.hands[1 - h.i]; if (o.grab?.w === it.w) { o.grab = null; it.w.hold = null; if (it.w.st.back) it.w.forward(); } if (it.k !== 'w') { if (it.k !== 'cam') { this.ammo[it.ammo] += it.n; it.m.root.removeFromParent(); } return; } let b = -1, bd = force ? 99 : 0.27; for (let i = 0; i < 3; i++) if (!this.weapons[i]) { const d = this.holster('w' + i).distanceTo(h.pos); if (d < bd) { bd = d; b = i; } } if (b >= 0) { this.weapons[b] = it.w; audio.play('cloth'); h.x.buzz(0.3, 30); } else this.dropW(it.w, h.pos); }
+  stow(h, force) { const it = h.item; if (!it) return; h.item = null; const o = this.hands[1 - h.i]; if (it.w && o.grab?.w === it.w) { o.grab = null; it.w.hold = null; if (it.w.st.back) it.w.forward(); } if (it.k !== 'w') { if (it.k !== 'cam') { this.ammo[it.ammo] += it.n; it.m.root.removeFromParent(); } return; } let b = -1, bd = force ? 99 : 0.27; for (let i = 0; i < 3; i++) if (!this.weapons[i]) { const d = this.holster('w' + i).distanceTo(h.pos); if (d < bd) { bd = d; b = i; } } if (b >= 0) { this.weapons[b] = it.w; audio.play('cloth'); h.x.buzz(0.3, 30); } else this.dropW(it.w, h.pos); }
 
   vrGun(h, o, w, dt) {
     const x = h.x, g = o.grab?.w === w ? o.grab : null;

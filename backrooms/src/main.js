@@ -147,7 +147,7 @@ const A = ui.actions = {
   restart: () => { if (net.isHost) hostStart(G.level.index, false); },
   look: () => { store.set('look', G.look); me.setLook(G.look); preview?.setLook(G.look); net.ask('setlook', { look: G.look, name: G.name }); }, setName: n => { G.name = n; me.rec.name = me.name = n; store.set('name', n); net.ask('setlook', { look: G.look, name: n }); },
   opt: k => { store.set('opt', opt); audio.setVolume(opt.volume); input.sens = opt.sens; input.invert = opt.invert; if (k === 'hq') applyQuality(); if (k === 'fov') { camera.fov = opt.fov; camera.updateProjectionMatrix(); } },
-  enterVR: async () => { try { audio.start(); const s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor'] }); await renderer.xr.setSession(s); } catch (e) { ui.msg = 'THE HEADSET SAID NO: ' + e.message; ui.dirty = true; } }, leaveVR: () => renderer.xr.getSession()?.end(),
+  enterVR: async () => { let s = null; try { audio.start(); s = await navigator.xr.requestSession('immersive-vr', { requiredFeatures: ['local-floor'], optionalFeatures: ['bounded-floor', 'layers'] }); await renderer.xr.setSession(s); } catch (e) { console.error(e); s?.end().catch(() => {}); ui.msg = 'THE HEADSET SAID NO: ' + e.message; ui.dirty = true; } }, leaveVR: () => renderer.xr.getSession()?.end(),
 };
 net.onDrop = s => { backdrop(); ui.open('title', { msg: s }); };
 renderer.xr.addEventListener('sessionstart', () => { G.xr = true; const s = renderer.xr.getSession(); renderer.xr.setFoveation?.(1); s.updateTargetFrameRate && s.supportedFrameRates?.includes(72) && s.updateTargetFrameRate(72).catch(() => {}); applyQuality(); me.lastLocal = null; me.hands.forEach(h => { h.fresh = true; }); me.rigYaw = me.yaw; me.swing = null; me.weapons.forEach(w => { if (w) { w.anim = null; } }); me.slot = 0; me.eye = me.ads = false; camera.fov = opt.fov; xrFirst = 3; const sc = ui.screen; if (sc) { ui.screen = null; ui.open(sc, ui.args); } });
@@ -198,7 +198,8 @@ function ownBody(dt) { const on = G.xr && G.playing && !me.down; self_.root.visi
 
 function finish(dt) {
   hud.update(dt, G.playing); fade = damp(fade, fadeTo, fadeTo > fade ? 5 : 1.6, dt); G.flashV = damp(G.flashV || 0, 0, 3.2, dt); hurtV = damp(hurtV, me.down ? 0.8 : me.hp < 30 && G.playing ? 0.35 : 0, 3, dt); const u = veil.material.uniforms, c = u.c.value; if (fade > 0.01) { c.set(0, 0, 0, fade); u.e.value = 0; } else if (G.flashV > 0.01) { c.set(1, 1, 0.96, G.flashV); u.e.value = 0; } else if (G.xr) { c.set(0.35, 0, 0, hurtV * 0.8); u.e.value = 1; } else c.w = 0; veil.visible = c.w > 0.008;
-  if (G.xr || !G.level) { renderer.setRenderTarget(null); renderer.render(scene, camera); } else if (opt.tape) { const p = post.m.uniforms; p.uT.value = performance.now() / 1000 % 100; p.uFear.value = G.playing ? G.fear * 0.8 : 0.05; p.uHurt.value = hurtV; p.uCam.value = damp(p.uCam.value, me.eye && G.playing ? 1 : 0, 14, dt); post.render(renderer, scene, camera); } else renderer.render(scene, camera);
+  // In VR three.js has already pointed the renderer at the headset's own screen. setRenderTarget(null) here would draw to the page instead and leave the wearer in the dark.
+  if (G.xr || !G.level) renderer.render(scene, camera); else if (opt.tape) { const p = post.m.uniforms; p.uT.value = performance.now() / 1000 % 100; p.uFear.value = G.playing ? G.fear * 0.8 : 0.05; p.uHurt.value = hurtV; p.uCam.value = damp(p.uCam.value, me.eye && G.playing ? 1 : 0, 14, dt); post.render(renderer, scene, camera); } else renderer.render(scene, camera);
   // a slow computer gets fewer pixels rather than a slideshow
   if (!G.xr && G.playing && !document.hidden) { slow += dt; if (++slowN === 90) { const a = slow / 90; if (a > 1 / 34 && res > 0.55 && !window.__test) { res = Math.max(0.55, res * 0.82); resize(); } slow = slowN = 0; } } input.end();
 }
@@ -209,14 +210,15 @@ function finish(dt) {
   try { await Promise.all([document.fonts.load('40px VT323'), document.fonts.load('40px "Special Elite"')]); await loadAll(renderer, k => { ui.args.k = k; ui.draw(); }); }
   catch (e) { ui.args.text = 'COULD NOT LOAD THE GAME FILES. IT HAS TO BE OPENED FROM A WEB ADDRESS, NOT AS A FILE.'; ui.draw(); console.error(e); return; }
   fx.init(scene); const cam = new PhotoCam(scene); me = G.me = new Me(scene, camera, rig, cam); me.name = G.name; me.setLook(G.look); self_ = new Avatar(G.look, null); self_.root.visible = false; scene.add(self_.root); const sl = me.setLook.bind(me); me.setLook = l => { sl(l); self_.setLook(l); }; A.opt(); if (navigator.xr) A.vrOK = await navigator.xr.isSessionSupported('immersive-vr').catch(() => false);
-  applyQuality(); backdrop(); ui.open('title'); // A bug in one frame must not blank the headset: show the message and keep drawing the last good scene.
-let lastErr = '';
-renderer.setAnimationLoop((now, xf) => {
-  try { frame(now, xf); }
-  catch (e) {
-    console.error(e);
-    if (e.message !== lastErr) { lastErr = e.message; G.toast('GAME ERROR: ' + String(e.message).slice(0, 90), 12); }
-    try { renderer.setRenderTarget(null); renderer.render(scene, camera); } catch { /* nothing more to draw */ }
-  }
-}); const room = new URLSearchParams(location.search).get('room'); if (room) ui.open('join', { text: room.slice(0, 4).toUpperCase() }); if (room?.length === 4) A.join(room.toUpperCase()); window.__game = { G, net, input, ui, hud, me, audio, get things() { return things; }, renderer, hostStart, frame, THREE };
+  applyQuality(); backdrop(); ui.open('title');
+  // One bad frame must not blank the headset: say what went wrong and draw the scene anyway.
+  let lastErr = '';
+  renderer.setAnimationLoop((now, xf) => {
+    const screen = renderer.getRenderTarget();
+    try { frame(now, xf); } catch (e) {
+      if (e.message !== lastErr) { lastErr = e.message; console.error(e); G.toast('GAME ERROR: ' + String(e.message).slice(0, 90), 12); }
+      try { renderer.xr.enabled = true; renderer.setRenderTarget(screen); renderer.render(scene, camera); } catch { /* nothing more to draw */ }
+    }
+  });
+  const room = new URLSearchParams(location.search).get('room'); if (room) ui.open('join', { text: room.slice(0, 4).toUpperCase() }); if (room?.length === 4) A.join(room.toUpperCase()); window.__game = { G, net, input, ui, hud, me, audio, get things() { return things; }, renderer, hostStart, frame, THREE };
 })();

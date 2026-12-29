@@ -8,8 +8,8 @@ export const A = { gltf: {}, env: null };
 const FILES = ['longman', 'crawler', 'still', 'hollow', 'grin', 'player', 'hand', 'gear_guns', 'gear_melee', 'gear_camera', 'gear_small'];
 
 export async function loadAll(renderer, onProgress) {
-  const L = new GLTFLoader(); let n = 0;
-  await Promise.all(FILES.map(async f => { A.gltf[f] = await L.loadAsync(`assets/models/${f}.glb`); onProgress?.(++n / FILES.length, f); }));
+  const L = new GLTFLoader(); let n = 0;      // the one-file version (tools/onefile.mjs) carries its models inside the page
+  await Promise.all(FILES.map(async f => { const packed = window.NOCLIP_MODELS?.[f]; A.gltf[f] = packed ? await L.parseAsync(Uint8Array.from(atob(packed), c => c.charCodeAt(0)).buffer, '') : await L.loadAsync(`assets/models/${f}.glb`); onProgress?.(++n / FILES.length, f); }));
   A.env = gearEnv(renderer);
   A.gear = {}; for (const f of FILES) if (f.startsWith('gear_')) for (const o of A.gltf[f].scene.children) A.gear[o.name] = o;
 }
